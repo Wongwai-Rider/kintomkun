@@ -282,6 +282,7 @@ function addToCart(){
 const sum=()=>cart.reduce((s,c)=>s+find(c.id).price*c.qty,0);
 const label=c=>find(c.id).name+(c.option?" · "+c.option:"");
 function drawCart(){
+ if(!items.length)return;
  cart=cart.filter(c=>find(c.id));
  $("lines").innerHTML=cart.map((c,i)=>`<div class="row"><span>${safe(label(c))}<br>${baht(find(c.id).price*c.qty)}</span><span><button onclick="change(${i},-1)">−</button> ${c.qty} <button onclick="change(${i},1)">+</button></span></div>`).join("")||"<p>ยังไม่มีสินค้าในตะกร้า</p>";
  $("total").textContent="รวม "+baht(sum());$("qrTotal").textContent="ยอดที่ต้องโอน "+baht(sum());
@@ -290,7 +291,7 @@ function change(i,n){cart[i].qty+=n;if(cart[i].qty<1)cart.splice(i,1);save();dra
 const LIFF_ID="2013463694-t4DUZ4Wg"; // LIFF ID ของร้าน
 const QR_IMAGE="qr.jpg"; // รูป QR รับเงินของร้าน วางไว้โฟลเดอร์เดียวกับ index.html
 let map,pin,pos,sending=false;
-const liffReady=LIFF_ID?liff.init({liffId:LIFF_ID}).then(()=>{if(liff.isLoggedIn()){$("who").textContent="สั่งในชื่อ LINE: "+(liff.getDecodedIDToken()?.name||"");if(location.hash==="#cart"||sessionStorage.getItem("toCart")){sessionStorage.removeItem("toCart");show("cart")}}}).then(()=>true,()=>false):Promise.resolve(false);
+const liffReady=LIFF_ID?liff.init({liffId:LIFF_ID}).then(()=>{if(liff.isLoggedIn()){$("who").textContent="สั่งในชื่อ LINE: "+(liff.getDecodedIDToken()?.name||"");if(location.hash==="#cart"||sessionStorage.getItem("toCart")){sessionStorage.removeItem("toCart");load().then(()=>show("cart"))}}}).then(()=>true,()=>false):Promise.resolve(false);
 function showMap(){
  if(!window.L)return;
  if(!map){map=L.map("map").setView([13.7563,100.5018],11);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap"}).addTo(map);map.on("click",e=>setPin(e.latlng.lat,e.latlng.lng))}
@@ -307,6 +308,7 @@ document.querySelectorAll("[name=pay]").forEach(r=>r.onchange=()=>{$("qrBox").hi
 async function sendOrder(){
  if(!(await liffReady))return toast("ระบบ LINE Login ยังไม่พร้อม");
  if(!liff.isLoggedIn()){sessionStorage.setItem("toCart","1");return liff.login({redirectUri:location.href.split("#")[0]})}
+ if(!liff.getIDToken())return $("who").textContent="เข้าสู่ระบบไม่สำเร็จ: ไม่มี ID token (เปิด scope openid ใน LIFF แล้วล็อกอินใหม่)";
  const phone=$("phone").value.replace(/\D/g,"");
  if(!cart.length||!/^0\d{8,9}$/.test(phone)||!pos)return toast("เลือกสินค้า ใส่เบอร์โทร และปักหมุดก่อน");
  if(!$("agree").checked)return toast("กรุณาติ๊กยืนยันก่อนสั่งซื้อ");
@@ -318,8 +320,8 @@ async function sendOrder(){
  const {data,error}=await db.functions.invoke("line-order",{body:{idToken:liff.getIDToken(),phone,note:$("note").value.trim(),pay,slip,...pos,items:cart.map(c=>({id:c.id,option:c.option,qty:c.qty}))}});
  sending=false;
  if(error){
-  const code=(await error.context?.json?.().catch(()=>null))?.error;
-  if(code==="login"){liff.logout();return toast("กรุณากดสั่งซื้ออีกครั้งเพื่อเข้าสู่ระบบ")}
+  const res=await error.context?.json?.().catch(()=>null),code=res?.error;
+  if(code==="login"){$("who").textContent="เข้าสู่ระบบไม่ผ่าน: "+(res.reason||"ไม่ทราบสาเหตุ");liff.logout();return toast("กรุณากดสั่งซื้ออีกครั้งเพื่อเข้าสู่ระบบ")}
   if(code==="friend"){toast("กรุณาเพิ่มเพื่อนร้านก่อน แล้วกดสั่งอีกครั้ง");return setTimeout(openLine,1500)}
   return toast("สั่งซื้อไม่สำเร็จ กรุณาติดต่อร้านทาง LINE");
  }
