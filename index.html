@@ -102,6 +102,9 @@ h3.sec{border:0;border-left:7px solid #d7262f;transform:none;padding-left:10px;f
 #age>div{max-width:360px;width:100%}
 .agree{display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:14px}.agree input{width:22px;height:22px;margin:0;flex:0 0 22px}
 </style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 </head>
 <body>
 <div id="age" role="dialog" aria-modal="true" aria-labelledby="ageTitle"><div>
@@ -156,11 +159,21 @@ h3.sec{border:0;border-left:7px solid #d7262f;transform:none;padding-left:10px;f
 </section>
 <section id="cart" hidden>
 <h3>ตะกร้าสินค้า</h3><div id="lines"></div><h3 id="total"></h3>
-<input id="customer" placeholder="ชื่อผู้สั่งซื้อ"><input id="phone" type="tel" placeholder="เบอร์โทรศัพท์"><textarea id="address" rows="2" placeholder="ที่อยู่จัดส่ง"></textarea>
+<p id="who"></p>
+<input id="phone" type="tel" placeholder="เบอร์โทรศัพท์">
+<p>แตะแผนที่เพื่อปักหมุดที่จัดส่ง</p>
+<button class="ghost" onclick="locate()">ใช้ตำแหน่งปัจจุบัน</button>
+<div id="map" style="height:260px;margin:8px 0;border-radius:12px;position:relative;z-index:0"></div>
+<textarea id="note" rows="2" maxlength="200" placeholder="หมายเหตุ เช่น วางไว้ที่อาคาร A"></textarea>
+<p>วิธีชำระเงิน</p>
+<label class="agree"><input type="radio" name="pay" value="cod" checked>เก็บเงินปลายทาง</label>
+<label class="agree"><input type="radio" name="pay" value="qr">สแกน QR</label>
+<div id="qrBox" style="text-align:center" hidden><p id="qrTotal"></p><img id="qrImg" alt="QR รับเงินของร้าน" style="width:100%;max-width:320px;border-radius:12px"><p>โอนแล้วแนบสลิป</p><input id="slip" type="file" accept="image/*"></div>
 <label class="agree"><input id="agree" type="checkbox">ยืนยันว่าอายุ 18 ปีขึ้นไป และไม่ได้ตั้งครรภ์หรือให้นมบุตร</label>
-<button class="wide" onclick="copyOrder()">คัดลอกข้อความสั่งซื้อ</button>
-<textarea id="orderText" rows="7" readonly hidden></textarea>
+<button class="wide" onclick="sendOrder()">สั่งซื้อ</button>
+<p class="note">ชื่อ LINE เบอร์โทร และตำแหน่ง ใช้สำหรับติดต่อและจัดส่งออเดอร์นี้</p>
 </section>
+<section id="done" hidden></section>
 <section id="admin" hidden>
 <h3>จัดการร้านค้า</h3>
 <div id="login"><input id="email" type="email" placeholder="อีเมลแอดมิน"><input id="password" type="password" placeholder="รหัสผ่าน"><button class="wide" onclick="login()">เข้าสู่ระบบ</button></div>
@@ -195,7 +208,7 @@ const find=id=>items.find(x=>String(x.id)===String(id));
 let items=[],cart=[],cur,chosen,qty;
 try{cart=JSON.parse(localStorage.getItem("kintomkun_cart"))||[]}catch(e){}
 function toast(m){$("msg").textContent=m;$("msg").hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$("msg").hidden=true,3000)}
-function show(v){$("tabPromo").classList.toggle("on",v==="promo");if(v==="promo")drawPromo();$("tabHome").classList.toggle("on",v==="shop");$("tabCart").classList.toggle("on",v==="cart");if(v!=="shop")$("search").hidden=true;["shop","detail","cart","admin","promo"].forEach(i=>$(i).hidden=i!==v);if(v==="cart")drawCart();scrollTo(0,0)}
+function show(v){$("tabPromo").classList.toggle("on",v==="promo");if(v==="promo")drawPromo();$("tabHome").classList.toggle("on",v==="shop");$("tabCart").classList.toggle("on",v==="cart");if(v!=="shop")$("search").hidden=true;["shop","detail","cart","admin","promo","done"].forEach(i=>$(i).hidden=i!==v);if(v==="cart"){drawCart();showMap()}scrollTo(0,0)}
 const LINE_URL="https://lin.ee/WuhtjZ6"; // ลิงก์ LINE ร้าน
 function openLine(){LINE_URL?location.href=LINE_URL:toast("ร้านยังไม่ได้ใส่ลิงก์ LINE")}
 function openSearch(){show("shop");$("search").hidden=false;$("search").focus()}
@@ -271,33 +284,60 @@ const label=c=>find(c.id).name+(c.option?" · "+c.option:"");
 function drawCart(){
  cart=cart.filter(c=>find(c.id));
  $("lines").innerHTML=cart.map((c,i)=>`<div class="row"><span>${safe(label(c))}<br>${baht(find(c.id).price*c.qty)}</span><span><button onclick="change(${i},-1)">−</button> ${c.qty} <button onclick="change(${i},1)">+</button></span></div>`).join("")||"<p>ยังไม่มีสินค้าในตะกร้า</p>";
- $("total").textContent="รวม "+baht(sum());$("orderText").hidden=true;
+ $("total").textContent="รวม "+baht(sum());$("qrTotal").textContent="ยอดที่ต้องโอน "+baht(sum());
 }
 function change(i,n){cart[i].qty+=n;if(cart[i].qty<1)cart.splice(i,1);save();drawCart()}
-async function copyOrder(){
- const f=["customer","phone","address"].map(i=>$(i).value.trim());
- if(!cart.length||f.some(x=>!x))return toast("เลือกสินค้าและกรอกข้อมูลให้ครบก่อน");
- if(!$("agree").checked)return toast("กรุณาติ๊กยืนยันก่อนสั่งซื้อ");
- const t=[...cart.map(c=>label(c)+" x"+c.qty),"รวม "+baht(sum()),...f].join("\n");
- $("orderText").value=t;$("orderText").hidden=false;
- try{await navigator.clipboard.writeText(t);toast("คัดลอกแล้ว ส่งให้ร้านเพื่อยืนยันได้เลย")}catch(e){toast("กดค้างที่ข้อความเพื่อคัดลอก")}
- saveOrder(t,f);
+const LIFF_ID="2013463694-t4DUZ4Wg"; // LIFF ID ของร้าน
+const QR_IMAGE="qr.jpg"; // รูป QR รับเงินของร้าน วางไว้โฟลเดอร์เดียวกับ index.html
+let map,pin,pos,sending=false;
+const liffReady=LIFF_ID?liff.init({liffId:LIFF_ID}).then(()=>{if(liff.isLoggedIn()){$("who").textContent="สั่งในชื่อ LINE: "+(liff.getDecodedIDToken()?.name||"");if(location.hash==="#cart"||sessionStorage.getItem("toCart")){sessionStorage.removeItem("toCart");show("cart")}}}).then(()=>true,()=>false):Promise.resolve(false);
+function showMap(){
+ if(!window.L)return;
+ if(!map){map=L.map("map").setView([13.7563,100.5018],11);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap"}).addTo(map);map.on("click",e=>setPin(e.latlng.lat,e.latlng.lng))}
+ setTimeout(()=>map.invalidateSize(),50);
 }
-let savedOrder="";
-async function saveOrder(t,[customer,phone,address]){
- if(t===savedOrder)return;
- savedOrder=t;
- const {error}=await db.from("shop_orders").insert({customer,phone,address,detail:cart.map(c=>label(c)+" x"+c.qty).join("\n"),total:sum()});
- if(error){savedOrder="";toast("บันทึกออเดอร์ไม่สำเร็จ กรุณาส่งข้อความให้ร้านทาง LINE")}
+function setPin(lat,lng){pos={lat,lng};if(pin)pin.setLatLng(pos);else pin=L.marker(pos).addTo(map)}
+function locate(){navigator.geolocation.getCurrentPosition(p=>{setPin(p.coords.latitude,p.coords.longitude);map.setView(pos,17)},()=>toast("เปิดตำแหน่งไม่ได้ กรุณาแตะแผนที่เอง"),{enableHighAccuracy:true})}
+async function shrink(file){
+ const img=await createImageBitmap(file),k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement("canvas");
+ c.width=img.width*k;c.height=img.height*k;c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+ return c.toDataURL("image/jpeg",0.8).split(",")[1];
+}
+document.querySelectorAll("[name=pay]").forEach(r=>r.onchange=()=>{$("qrBox").hidden=r.value!=="qr";$("qrImg").src=QR_IMAGE});
+async function sendOrder(){
+ if(!(await liffReady))return toast("ระบบ LINE Login ยังไม่พร้อม");
+ if(!liff.isLoggedIn()){sessionStorage.setItem("toCart","1");return liff.login({redirectUri:location.href.split("#")[0]})}
+ const phone=$("phone").value.replace(/\D/g,"");
+ if(!cart.length||!/^0\d{8,9}$/.test(phone)||!pos)return toast("เลือกสินค้า ใส่เบอร์โทร และปักหมุดก่อน");
+ if(!$("agree").checked)return toast("กรุณาติ๊กยืนยันก่อนสั่งซื้อ");
+ const pay=document.querySelector("[name=pay]:checked").value,file=$("slip").files[0];
+ if(pay==="qr"&&!file)return toast("กรุณาสแกนจ่ายและแนบสลิปก่อน");
+ if(sending)return;sending=true;
+ let slip;
+ if(pay==="qr"){try{slip=await shrink(file)}catch(e){sending=false;return toast("เปิดรูปสลิปไม่ได้ กรุณาเลือกใหม่")}}
+ const {data,error}=await db.functions.invoke("line-order",{body:{idToken:liff.getIDToken(),phone,note:$("note").value.trim(),pay,slip,...pos,items:cart.map(c=>({id:c.id,option:c.option,qty:c.qty}))}});
+ sending=false;
+ if(error){
+  const code=(await error.context?.json?.().catch(()=>null))?.error;
+  if(code==="login"){liff.logout();return toast("กรุณากดสั่งซื้ออีกครั้งเพื่อเข้าสู่ระบบ")}
+  if(code==="friend"){toast("กรุณาเพิ่มเพื่อนร้านก่อน แล้วกดสั่งอีกครั้ง");return setTimeout(openLine,1500)}
+  return toast("สั่งซื้อไม่สำเร็จ กรุณาติดต่อร้านทาง LINE");
+ }
+ cart=[];save();drawCart();$("slip").value="";
+ $("done").innerHTML=`<div style="text-align:center"><h2>✅ สั่งซื้อสำเร็จ</h2><p>ออเดอร์ ${safe(data.number)}<br>ยอดชำระ ${baht(data.total)}</p><p>${pay==="qr"?"ได้รับสลิปแล้ว ร้านจะตรวจยอดก่อนจัดส่ง":"ชำระเงินปลายทางเมื่อรับสินค้า"}</p>${data.notified?"":"<p>ระบบแจ้งร้านขัดข้อง กรุณาติดต่อร้านทาง LINE</p>"}<button class="wide" onclick="show('shop')">กลับหน้าร้าน</button></div>`;
+ show("done");
 }
 async function drawOrders(){
  const {data,error}=await db.from("shop_orders").select("*").order("created_at",{ascending:false}).limit(30);
  if(error)return $("orders").textContent="โหลดออเดอร์ไม่สำเร็จ: "+error.message;
  $("orders").innerHTML=data.map(o=>`<div class="row"><span class="desc">${new Date(o.created_at).toLocaleString("th-TH")}
+#${String(o.id).padStart(7,"0")} · ${({new:"ใหม่",accepted:"รับแล้ว",cancelled:"ยกเลิก"})[o.status]||""}
 ${safe(o.detail)}
 รวม ${baht(o.total)}
 ${safe(o.customer)} · ${safe(o.phone)}
-${safe(o.address)}</span></div>`).join("")||"<p>ยังไม่มีออเดอร์</p>";
+${safe(o.address)}
+หมายเหตุ: ${safe(o.note||"-")}
+ชำระ: ${o.pay==="qr"?"สแกน QR":"ปลายทาง"}</span></div>`).join("")||"<p>ยังไม่มีออเดอร์</p>";
 }
 async function login(){
  const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
