@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KINTOMKUN | กินต้มกัน</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0 0 76px;background:#120b0b;color:#f7efe8;font-family:Kanit,sans-serif}
+main,header{max-width:640px;margin:auto}main{padding:14px}
+header{position:sticky;top:0;z-index:2;background:#1b0d0e;border-bottom:3px solid #d7262f;padding:12px 14px;font-size:22px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+button{font:600 14px Kanit,sans-serif;border:1px solid #d7262f;border-radius:8px;background:#d7262f;color:#fff;padding:10px 14px;cursor:pointer}
+button.ghost{background:none}
+input,textarea{width:100%;font:16px Kanit,sans-serif;padding:11px;margin:5px 0;border-radius:8px;border:1px solid #4a2a2a;background:#221515;color:#fff}
+.slides{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:10px 0}
+.slide{flex:0 0 88%;scroll-snap-align:start;height:165px;border-radius:14px;overflow:hidden;position:relative}
+.slide img{width:100%;height:100%;object-fit:cover}.slide span{position:absolute;bottom:0;left:0;right:0;padding:8px 12px;background:#000b}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:#1e1414;border:1px solid #3a2425;border-radius:12px;overflow:hidden;cursor:pointer}
+.card .pic,.big{width:100%;aspect-ratio:1;object-fit:cover;background:#3a2425;display:block}
+.card div{padding:8px 10px}.price{color:#ffc94a;font-size:19px;font-weight:600}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #3a2425}
+.wide{width:100%;margin-top:8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#1b0d0e;border-top:2px solid #d7262f}
+nav button{flex:1;background:none;border:0;padding:18px 4px}
+.note{color:#ffc94a;font-size:13px;text-align:center}
+#msg{position:fixed;left:20px;right:20px;bottom:80px;background:#fff;color:#201010;padding:12px;border-radius:8px;text-align:center}
+[hidden]{display:none!important}
+aside{position:fixed;top:0;bottom:0;left:0;width:250px;z-index:6;background:#1b0d0e;border-right:2px solid #d7262f;padding:16px;overflow-y:auto;transform:translateX(-105%);visibility:hidden;transition:.2s}
+aside.open{transform:none;visibility:visible}
+aside button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #3a2425;border-radius:0;padding:14px 4px}
+#shade{position:fixed;inset:0;background:#0009;z-index:5}
+@media(min-width:900px){body{margin-left:250px;margin-bottom:0}aside{transform:none;visibility:visible}#menuBtn,#shade,nav#tabs{display:none}nav{left:250px}#msg{left:270px}}
+header{flex-wrap:wrap;box-shadow:0 4px 12px #0008}header #search{margin:8px 0 0;font-size:16px;font-weight:400}
+body{margin-bottom:96px}
+nav#tabs{border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav#tabs button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;padding:10px 0 12px;font-weight:400;font-size:13px}
+nav#tabs button.on::after{content:"";position:absolute;bottom:4px;width:24px;height:4px;border-radius:2px;background:#ffc94a}
+nav#tabs .line i{position:absolute;top:-34px;width:68px;height:68px;border-radius:50%;background:#c4161f;border:3px solid #ff6b70;box-shadow:0 0 16px #d7262f;display:grid;place-items:center}
+nav#tabs .line i::after{content:"LINE";position:absolute;width:38px;height:38px;border-radius:10px;background:#06c755;display:grid;place-items:center;font:600 11px Kanit,sans-serif;font-style:normal}
+nav#tabs .line i{font-size:0}
+#count{position:absolute;top:4px;right:14%;background:#d7262f;border-radius:10px;padding:0 6px;font-size:11px}
+#msg{bottom:110px}
+@media(min-width:900px){body{margin-bottom:0}nav#tabs{display:none}}
+header{justify-content:flex-start;gap:8px;padding:10px;background:linear-gradient(135deg,#a5121b 0 40px,#1b0d0e 41px)}
+header .sq{width:46px;height:46px;padding:0;display:grid;place-items:center;background:none}
+header .sq.fill{background:#c4161f}
+.logo{flex:1;text-align:center;font-size:17px;line-height:1.1}.logo small{display:block;font-size:11px;color:#ffc94a}
+.hb{position:relative;background:none;border:0;padding:0 2px;font-weight:400;font-size:12px}
+#count2{position:absolute;top:-4px;right:-2px;background:#d7262f;border-radius:10px;padding:0 6px;font-size:11px}
+.slide{flex-basis:100%;height:190px}
+#dots{display:flex;justify-content:center;gap:6px;margin-bottom:10px}
+#dots button{width:8px;height:8px;padding:0;border:0;background:#777}#dots button.on{width:28px;background:#d7262f}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.small{height:95px;position:relative;border-radius:12px;overflow:hidden}.small img{width:100%;height:100%;object-fit:cover}.small span{position:absolute;bottom:0;left:0;right:0;padding:3px 8px;background:#000b;font-size:12px}
+.feat{display:grid;grid-template-columns:1fr 1fr;background:#fff;color:#141010;border-radius:16px;margin:14px 0;overflow:hidden}
+.feat>div{display:flex;gap:8px;align-items:center;padding:12px 8px;border:.5px solid #eee}
+.feat i{flex:0 0 40px;height:40px;border-radius:10px;background:#181313;display:grid;place-items:center}
+.feat p{margin:0;font-size:13px;line-height:1.4}.feat small{display:block;color:#666;font-size:11px}
+.new{background:#1b1212;border-radius:16px;padding:10px;margin-bottom:14px}
+.newhead{display:flex;justify-content:space-between;align-items:center}
+.newhead button{background:none;border:0;color:#ffc94a}
+.strip{display:flex;gap:10px;overflow-x:auto;margin-top:10px}.strip .card{flex:0 0 46%}
+aside{width:min(86vw,340px);z-index:20}#shade{z-index:19}
+aside button{margin:0}
+aside .x{width:auto;margin-left:auto;font-size:20px;padding:2px 6px}
+.dsearch{display:flex;border:2px solid #eee;border-radius:30px;overflow:hidden;margin:6px 0}
+.dsearch input{border:0;margin:0;border-radius:0;flex:1;min-width:0}
+aside .dsearch button{width:auto;background:#b3141d;border:0;padding:0 16px;text-align:center}
+aside .cat{display:flex;align-items:center;gap:12px;background:#1a1416;border:1px solid #2e2225;border-radius:14px;padding:8px 12px 8px 8px;margin-bottom:8px}
+aside .cat.main{background:linear-gradient(90deg,#c4161f,#8c0f17);border-color:#ff555b}
+.cat img,.cat em{width:56px;height:56px;border-radius:8px;object-fit:cover;background:#333}.cat span{flex:1}.cat b{font-size:24px}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+aside .dgrid button{display:flex;align-items:center;gap:8px;background:#1a1416;border:1px solid #2e2225;border-radius:12px;padding:12px 8px;font-size:13px}
+aside .lbtn{background:#06c755;border:0;border-radius:12px;text-align:center;margin-top:12px;font-size:16px}
+@media(min-width:900px){aside{width:250px;z-index:6}aside .x{display:none}}
+h3.sec{border:0;border-left:7px solid #d7262f;transform:none;padding-left:10px;font-size:21px;margin:16px 0 10px}
+.cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cgrid button{display:flex;flex-direction:column;align-items:center;padding:0 0 10px;background:#141011;border:1px solid #33262a;border-radius:16px;overflow:hidden;min-width:0}
+.cgrid img,.cgrid em{width:100%;aspect-ratio:1;object-fit:cover;background:#3a2425}
+.cgrid span{margin-top:6px;font-size:13px}.cgrid small{color:#ffc94a;font-weight:400}
+.cgrid button.main{background:#eac25c;border-color:#ffe29a;color:#3a0d0d;box-shadow:0 0 14px #eac25c66}.cgrid .main small{color:#8c1017}
+.strip .card{position:relative;border-color:#d7262f}
+.tag{position:absolute;top:8px;left:8px;background:#141011;color:#ffc94a;border-radius:20px;padding:2px 12px;font-style:normal;font-size:13px}
+.hero{display:block;width:100%;padding:0;border:0;background:#fff;border-radius:18px;overflow:hidden}.hero img{width:100%;aspect-ratio:1;object-fit:contain;display:block}
+.crumb{color:#ff6b70}.crumb button{background:none;border:0;padding:0;color:#ff6b70}
+.buy{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.buy .price{font-size:28px}
+.step{display:flex;align-items:center;gap:16px}.step button{width:44px;height:44px;padding:0;font-size:22px}
+.desc{white-space:pre-line}
+#zoom{position:fixed;inset:0;z-index:40;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;touch-action:pinch-zoom}#zoom img{width:100%;max-height:85vh;object-fit:contain}
+#promo{position:relative;margin:-14px;padding:20px 14px;background:radial-gradient(circle at 70% 40%,#b3141d,#2a0609 70%)}
+.fan{display:flex;justify-content:center;align-items:center;min-height:190px}
+.fan img{width:34%;aspect-ratio:1;object-fit:cover;background:#fff;border:2px solid #eac25c;border-radius:16px;margin:0 -8px;box-shadow:0 10px 20px #0008}
+.fan img:first-child:not(:only-child){transform:rotate(-9deg)}.fan img:nth-child(2){width:42%;z-index:1}.fan img:nth-child(3){transform:rotate(9deg)}
+.badge{position:absolute;right:14px;top:150px;z-index:2;width:92px;height:92px;border-radius:50%;background:#eac25c;color:#5a0b0f;display:grid;place-items:center;text-align:center;font-weight:600;padding:8px}
+.pill{display:inline-block;border:1px solid #eac25c;color:#ffe29a;border-radius:30px;padding:5px 16px;margin-top:14px}
+#promo h1{font-size:44px;line-height:1.3;margin:10px 0}#promo h1 em{display:block;font-style:normal;color:#eac25c}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips span{border:1px solid #ffffff33;border-radius:12px;padding:8px 14px;background:#0004}
+.count{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0;text-align:center}.count div{border:1px solid #eac25c88;border-radius:14px;padding:10px 0;background:#0005}.count b{display:block;font-size:28px;color:#ffe29a}
+</style>
+</head>
+<body>
+<aside id="drawer">
+<button class="x" onclick="drawer(false)" aria-label="ปิดเมนู">✕</button>
+<form class="dsearch" onsubmit="event.preventDefault();find2($('dq').value)"><input id="dq" placeholder="ค้นหาสินค้า..."><button aria-label="ค้นหา">ค้นหา</button></form>
+<h4>หมวดหมู่สินค้า</h4><div id="cats"></div>
+<h4>เมนู</h4>
+<div class="dgrid">
+<button onclick="go('shop');document.querySelector('.new').scrollIntoView()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ff555b" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.800 6 6.200.8-4.600 4.400 1.200 6.300L12 17.500l-5.600 3 1.200-6.300L3 9.800 9.200 9z"/></svg>สินค้าเข้าใหม่</button>
+<button onclick="go('promo')"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ff555b" stroke-width="2" stroke-linejoin="round"><path d="M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01"/></svg>โปรโมชั่น</button>
+<button onclick="go('cart')"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ff555b" stroke-width="2" stroke-linejoin="round"><path d="M3 4h3l2 11h10l3-8H7M9 20h.01M17 20h.01"/></svg>ตะกร้า</button>
+<button onclick="go('admin')"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ff555b" stroke-width="2" stroke-linejoin="round"><path d="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 20c1-6 15-6 16 0"/></svg>จัดการร้าน</button>
+</div>
+<button class="lbtn" onclick="openLine()">สั่งซื้อ / สอบถามทาง LINE</button>
+</aside>
+<div id="shade" onclick="drawer(false)" hidden></div>
+<header>
+<button id="menuBtn" class="sq fill" onclick="drawer(true)" aria-label="เปิดเมนู"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<button class="sq" onclick="openSearch()" aria-label="ค้นหา"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff555b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 4a6.500 6.500 0 1 0 0 13a6.500 6.500 0 1 0 0-13zM15.5 15.5L20 20"/></svg></button>
+<span class="logo">KINTOMKUN<small>กินต้มกัน</small></span>
+<button class="hb" onclick="show('admin')"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff555b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 20c1-6 15-6 16 0"/></svg><br>เข้าสู่ระบบ</button>
+<button class="hb" onclick="show('cart')"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff555b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h3l2 11h10l3-8H7M9 20h.01M17 20h.01"/></svg><br>ตะกร้า<b id="count2">0</b></button>
+<input id="search" placeholder="ค้นหาสินค้า" oninput="render()" hidden></header>
+<main>
+<section id="shop">
+<div class="slides" id="slides"></div>
+<div id="dots"></div>
+<div class="mini" id="mini"></div>
+<div class="feat"><div><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ffc94a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v5c0 5-4 8-8 10-4-2-8-5-8-10V6zM9 12l2 2 4-4"/></svg></i><p><b>ดูรายละเอียด</b><small>กดที่สินค้าได้เลย</small></p></div><div><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ffc94a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8"/></svg></i><p><b>เลือกตัวเลือก</b><small>กำหนดจำนวนได้</small></p></div><div><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ffc94a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H9l-5 4zM8 9h8M8 12h5"/></svg></i><p><b>สั่งผ่านข้อความ</b><small>ร้านยืนยันออเดอร์</small></p></div><div><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ffc94a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8v5M12 16h.01"/></svg></i><p><b>เฉพาะ 18+</b><small>งดขายสตรีมีครรภ์/ให้นม</small></p></div></div>
+<h3 class="sec">หมวดหมู่สินค้า</h3>
+<div class="cgrid" id="cgrid"></div>
+<div class="new"><div class="newhead"><h3 class="sec">สินค้ามาใหม่</h3><button onclick="$('allTitle').scrollIntoView()">ดูทั้งหมด →</button></div><div class="strip" id="strip"></div></div>
+<h3 id="allTitle" style="scroll-margin-top:135px">สินค้าทั้งหมด</h3>
+<p id="status">กำลังโหลดสินค้า...</p>
+<div class="grid" id="products"></div>
+<p class="note">ห้ามจำหน่ายแก่ผู้อายุต่ำกว่า 18 ปี สตรีมีครรภ์ และสตรีให้นมบุตร</p>
+</section>
+<section id="detail" hidden></section>
+<section id="promo" hidden>
+<div class="fan" id="fan"></div><div class="badge" id="pBadge" hidden></div>
+<span class="pill" id="pMonth"></span>
+<h1>โปรโมชั่น<em id="pTitle"></em></h1><p id="pText"></p><div class="chips" id="pChips"></div>
+<div class="count" id="pCount"></div>
+<button class="wide" onclick="go('shop');$('allTitle').scrollIntoView()">เลือกซื้อสินค้า</button>
+<p class="note">ห้ามจำหน่ายแก่ผู้อายุต่ำกว่า 18 ปี สตรีมีครรภ์ และสตรีให้นมบุตร</p>
+</section>
+<section id="cart" hidden>
+<h3>ตะกร้าสินค้า</h3><div id="lines"></div><h3 id="total"></h3>
+<input id="customer" placeholder="ชื่อผู้สั่งซื้อ"><input id="phone" type="tel" placeholder="เบอร์โทรศัพท์"><textarea id="address" rows="2" placeholder="ที่อยู่จัดส่ง"></textarea>
+<button class="wide" onclick="copyOrder()">คัดลอกข้อความสั่งซื้อ</button>
+<textarea id="orderText" rows="7" readonly hidden></textarea>
+</section>
+<section id="admin" hidden>
+<h3>จัดการร้านค้า</h3>
+<div id="login"><input id="email" type="email" placeholder="อีเมลแอดมิน"><input id="password" type="password" placeholder="รหัสผ่าน"><button class="wide" onclick="login()">เข้าสู่ระบบ</button></div>
+<div id="manage" hidden>
+<input id="newName" placeholder="ชื่อสินค้า"><input id="newPrice" type="number" min="0" placeholder="ราคา">
+<textarea id="newDesc" rows="3" placeholder="รายละเอียดสินค้า"></textarea>
+<input id="newImage" type="file" accept="image/*"><input id="newOptions" placeholder="ตัวเลือก คั่นด้วย ,">
+<button class="wide" id="addBtn" onclick="addProduct()">เพิ่มสินค้า</button>
+<div id="adminItems"></div>
+<button class="wide ghost" onclick="logout()">ออกจากระบบ</button>
+</div>
+</section>
+</main>
+<nav id="tabs">
+<button id="tabHome" class="on" onclick="go('shop')"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff555b" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v11h5v-6h4v6h5V10"/></svg><span>หน้าแรก</span></button>
+<button onclick="go('shop');$('allTitle').scrollIntoView()"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff555b" stroke-width="2" stroke-linejoin="round"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>หมวดหมู่</span></button>
+<button class="line" onclick="openLine()"><i>LINE</i><span>แชท LINE</span></button>
+<button id="tabPromo" onclick="go('promo')"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff555b" stroke-width="2" stroke-linejoin="round"><path d="M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01"/></svg><span>โปรโมชั่น</span></button>
+<button id="tabCart" onclick="go('cart')"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff555b" stroke-width="2" stroke-linejoin="round"><path d="M3 4h3l2 11h10l3-8H7M9 20h.01M17 20h.01"/></svg><b id="count">0</b><span>ตะกร้า</span></button>
+</nav>
+<div id="msg" hidden></div>
+<div id="zoom" onclick="zoom(false)" hidden><img id="zoomImg" alt="รูปขยาย"><span>แตะเพื่อปิด</span></div>
+<script>
+const db=supabase.createClient("https://qulxqbnibmnjwhaptrnj.supabase.co","sb_publishable_eyQUNBEskFHYBsPhCK-A3A_L2U11B47");
+const $=id=>document.getElementById(id);
+const safe=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const baht=n=>"฿"+Number(n).toLocaleString("th-TH");
+const opts=x=>Array.isArray(x.options)?x.options:[];
+const find=id=>items.find(x=>String(x.id)===String(id));
+let items=[],cart=[],cur,chosen,qty;
+try{cart=JSON.parse(localStorage.getItem("kintomkun_cart"))||[]}catch(e){}
+function toast(m){$("msg").textContent=m;$("msg").hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$("msg").hidden=true,3000)}
+function show(v){$("tabPromo").classList.toggle("on",v==="promo");if(v==="promo")drawPromo();$("tabHome").classList.toggle("on",v==="shop");$("tabCart").classList.toggle("on",v==="cart");if(v!=="shop")$("search").hidden=true;["shop","detail","cart","admin","promo"].forEach(i=>$(i).hidden=i!==v);if(v==="cart")drawCart();scrollTo(0,0)}
+const LINE_URL=""; // ใส่ลิงก์ LINE ร้าน เช่น https://line.me/ti/p/~ไอดีของร้าน
+function openLine(){LINE_URL?window.open(LINE_URL,"_blank"):toast("ร้านยังไม่ได้ใส่ลิงก์ LINE")}
+function openSearch(){show("shop");$("search").hidden=false;$("search").focus()}
+function slideTo(i){const b=$("slides"),c=b.children[i];if(c)b.scrollTo({left:c.offsetLeft-b.firstElementChild.offsetLeft,behavior:"smooth"})}
+function current(){const b=$("slides"),w=b.firstElementChild;return w?Math.round(b.scrollLeft/(w.offsetWidth+10)):0}
+$("slides").onscroll=()=>[...$("dots").children].forEach((d,i)=>d.classList.toggle("on",i===current()));
+setInterval(()=>{const n=$("slides").children.length;if(n>1&&!$("shop").hidden)slideTo((current()+1)%n)},4000);
+// หมวดหมู่: [ชื่อ, คำที่อยู่ในชื่อสินค้า, คำอธิบายสั้น, ไฟล์รูป (เว้นว่าง = ใช้รูปสินค้า)]
+const CATS=[["สินค้าทั้งหมด","","All",""],["น้ำกระท่อม","กระท่อม","Kratom",""],["เครื่องดื่ม","น้ำ","Drinks",""]];
+function drawCats(){
+ const img=(k,f)=>{const src=f||items.find(x=>x.image_url&&x.name.includes(k))?.image_url;return src?`<img src="${safe(src)}" alt="">`:"<em></em>"};
+ $("cats").innerHTML=CATS.map(([n,k,,f],i)=>`<button class="cat ${i?"":"main"}" onclick="find2(CATS[${i}][1])">${img(k,f)}<span>${n}</span><b>›</b></button>`).join("");
+ $("cgrid").innerHTML=CATS.map(([n,k,d,f],i)=>`<button class="${i?"":"main"}" onclick="find2(CATS[${i}][1])">${img(k,f)}<span>${n}</span><small>${d}</small></button>`).join("");
+}
+function find2(q){drawer(false);openSearch();$("search").value=q;$("search").hidden=!q;render();$("allTitle").scrollIntoView()}
+// ใส่โปรจริงตรงนี้: end = วันหมดโปร เช่น "2027-01-31T23:59:59+07:00", badge เช่น "ลดสูงสุด 10%"
+const PROMO={title:"ประจำร้าน",text:"ติดตามข้อเสนอของร้านได้ที่หน้านี้",badge:"",chips:[],end:""};
+function drawPromo(){
+ $("fan").innerHTML=items.filter(x=>x.image_url).slice(-3).map(x=>`<img src="${safe(x.image_url)}" alt="${safe(x.name)}" onclick="openItem('${safe(x.id)}')">`).join("");
+ $("pBadge").textContent=PROMO.badge;$("pBadge").hidden=!PROMO.badge;
+ $("pMonth").textContent="PROMOTION · "+new Date().toLocaleDateString("th-TH",{month:"long",year:"numeric"});
+ $("pTitle").textContent=PROMO.title;$("pText").textContent=PROMO.text;
+ const chips=items.length?["สินค้าเริ่ม "+baht(Math.min(...items.map(x=>x.price))),...PROMO.chips]:PROMO.chips;
+ $("pChips").innerHTML=chips.map(c=>`<span>${safe(c)}</span>`).join("");tick();
+}
+function tick(){
+ let t=PROMO.end?Math.max(0,Math.floor((new Date(PROMO.end)-Date.now())/1000)):null;
+ const v=t===null?["--","--","--","--"]:[t/86400,t/3600%24,t/60%60,t%60].map(n=>String(Math.floor(n)).padStart(2,"0"));
+ $("pCount").innerHTML=["วัน","ชม.","นาที","วิ"].map((l,i)=>`<div><b>${v[i]}</b>${l}</div>`).join("");
+}
+setInterval(()=>{if(!$("promo").hidden)tick()},1000);
+function drawer(on){$("drawer").classList.toggle("open",on);$("shade").hidden=!on}
+function go(v){drawer(false);show(v)}
+function save(){try{localStorage.setItem("kintomkun_cart",JSON.stringify(cart))}catch(e){}$("count").textContent=$("count2").textContent=cart.reduce((s,x)=>s+x.qty,0)}
+async function load(){
+ const {data,error}=await db.from("products").select("*").eq("is_active",true).order("created_at");
+ if(error){$("status").textContent="โหลดสินค้าไม่สำเร็จ: "+error.message;return}
+ items=data;cart=cart.filter(c=>find(c.id));save();
+ $("status").textContent=items.length?"":"ยังไม่มีสินค้า";
+ const withPic=items.filter(x=>x.image_url).reverse();
+ const banner=(x,c)=>`<div class="${c}" onclick="openItem('${safe(x.id)}')"><img src="${safe(x.image_url)}" alt=""><span>${safe(x.name)} ${baht(x.price)}</span></div>`;
+ $("slides").innerHTML=withPic.slice(0,4).map(x=>banner(x,"slide")).join("");
+ $("dots").innerHTML=withPic.slice(0,4).map((x,i)=>`<button aria-label="ภาพที่ ${i+1}" class="${i?"":"on"}" onclick="slideTo(${i})"></button>`).join("");
+ $("mini").innerHTML=withPic.slice(4,6).map(x=>banner(x,"small")).join("");
+ $("strip").innerHTML=items.slice(-6).reverse().map(x=>`<div class="card" onclick="openItem('${safe(x.id)}')"><i class="tag">ใหม่</i>${pic(x,"pic")}<div>${safe(x.name)}<br><span class="price">${baht(x.price)}</span></div></div>`).join("");
+ render();drawAdmin();drawCats();
+}
+const pic=(x,c)=>x.image_url?`<img class="${c}" src="${safe(x.image_url)}" alt="${safe(x.name)}">`:`<div class="${c}"></div>`;
+function render(){
+ const q=$("search").value.toLowerCase();
+ $("products").innerHTML=items.filter(x=>x.name.toLowerCase().includes(q)).map(x=>`<div class="card" onclick="openItem('${safe(x.id)}')">${pic(x,"pic")}<div>${safe(x.name)}<br><span class="price">${baht(x.price)}</span></div></div>`).join("");
+}
+function openItem(id){cur=find(id);chosen=null;qty=0;drawItem();show("detail")}
+function drawItem(){
+ const img=cur.image_url?`<button class="hero" onclick="zoom(true)" aria-label="ขยายรูป"><img src="${safe(cur.image_url)}" alt="${safe(cur.name)}"></button>`:'<div class="big"></div>';
+ $("detail").innerHTML=`${img}<p class="crumb"><button onclick="show('shop')">หน้าหลัก</button> / สินค้า</p>
+ <h2>${safe(cur.name)}</h2>
+ <div class="buy"><span class="price">${baht(cur.price)}</span><span class="step"><button onclick="qty=Math.max(0,qty-1);drawItem()" aria-label="ลด">−</button><b>${qty}</b><button onclick="qty++;drawItem()" aria-label="เพิ่ม">+</button></span></div>
+ ${opts(cur).length?"<p>ตัวเลือก</p>":""}${opts(cur).map((o,i)=>`<button class="${chosen===o?"":"ghost"}" onclick="chosen=opts(cur)[${i}];drawItem()">${safe(o)}</button> `).join("")}
+ <button class="wide" onclick="addToCart()">เพิ่มลงตะกร้า${qty?" "+baht(cur.price*qty):""}</button>
+ <h3 class="sec">รายละเอียดสินค้า</h3><p class="desc">${safe(cur.description||"ยังไม่มีรายละเอียด")}</p>`;
+}
+function zoom(on){$("zoom").hidden=!on;if(on)$("zoomImg").src=cur.image_url}
+function addToCart(){
+ if(!qty)return toast("กด + เพื่อเลือกจำนวน");
+ if(opts(cur).length&&!chosen)return toast("กรุณาเลือกตัวเลือกก่อน");
+ const key=cur.id+"|"+(chosen||""),f=cart.find(x=>x.key===key);
+ if(f)f.qty+=qty;else cart.push({key,id:cur.id,option:chosen,qty});
+ save();show("shop");toast("เพิ่มลงตะกร้าแล้ว");
+}
+const sum=()=>cart.reduce((s,c)=>s+find(c.id).price*c.qty,0);
+const label=c=>find(c.id).name+(c.option?" · "+c.option:"");
+function drawCart(){
+ cart=cart.filter(c=>find(c.id));
+ $("lines").innerHTML=cart.map((c,i)=>`<div class="row"><span>${safe(label(c))}<br>${baht(find(c.id).price*c.qty)}</span><span><button onclick="change(${i},-1)">−</button> ${c.qty} <button onclick="change(${i},1)">+</button></span></div>`).join("")||"<p>ยังไม่มีสินค้าในตะกร้า</p>";
+ $("total").textContent="รวม "+baht(sum());$("orderText").hidden=true;
+}
+function change(i,n){cart[i].qty+=n;if(cart[i].qty<1)cart.splice(i,1);save();drawCart()}
+async function copyOrder(){
+ const f=["customer","phone","address"].map(i=>$(i).value.trim());
+ if(!cart.length||f.some(x=>!x))return toast("เลือกสินค้าและกรอกข้อมูลให้ครบก่อน");
+ const t=[...cart.map(c=>label(c)+" x"+c.qty),"รวม "+baht(sum()),...f].join("\n");
+ $("orderText").value=t;$("orderText").hidden=false;
+ try{await navigator.clipboard.writeText(t);toast("คัดลอกแล้ว ส่งให้ร้านเพื่อยืนยันได้เลย")}catch(e){toast("กดค้างที่ข้อความเพื่อคัดลอก")}
+}
+async function login(){
+ const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+ if(error)return toast("เข้าสู่ระบบไม่สำเร็จ: "+error.message);
+ $("password").value="";session(true);
+}
+async function logout(){await db.auth.signOut();session(false)}
+function session(on){$("login").hidden=on;$("manage").hidden=!on}
+function drawAdmin(){$("adminItems").innerHTML=items.map(x=>`<div class="row"><span>${safe(x.name)} ${baht(x.price)}</span><button onclick="hide('${safe(x.id)}')">ซ่อน</button></div>`).join("")}
+async function addProduct(){
+ const name=$("newName").value.trim(),price=Number($("newPrice").value),file=$("newImage").files[0];
+ if(!name||!(price>0))return toast("ใส่ชื่อและราคาก่อน");
+ if(file&&file.size>5*1024*1024)return toast("รูปต้องไม่เกิน 5 MB");
+ $("addBtn").disabled=true;
+ try{
+  let image_url=null;
+  if(file){
+   const path=Date.now()+"."+(file.name.split(".").pop()||"jpg").toLowerCase();
+   const up=await db.storage.from("product-images").upload(path,file,{contentType:file.type});
+   if(up.error)throw up.error;
+   image_url=db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+  }
+  const options=$("newOptions").value.split(",").map(s=>s.trim()).filter(Boolean);
+  const {error}=await db.from("products").insert({name,price,image_url,options,is_active:true,...($("newDesc").value.trim()&&{description:$("newDesc").value.trim()})});
+  if(error)throw error;
+  ["newName","newPrice","newImage","newOptions","newDesc"].forEach(i=>$(i).value="");
+  toast("เพิ่มสินค้าแล้ว");await load();
+ }catch(e){toast("เพิ่มไม่สำเร็จ: "+e.message)}
+ $("addBtn").disabled=false;
+}
+async function hide(id){
+ const {data,error}=await db.from("products").update({is_active:false}).eq("id",id).select("id");
+ if(error||!data.length)return toast("ซ่อนไม่สำเร็จ ตรวจสิทธิ์แอดมิน");
+ await load();
+}
+db.auth.getSession().then(r=>session(!!r.data.session));
+drawCats();save();load();
+</script>
+</body>
+</html>
