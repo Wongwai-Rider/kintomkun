@@ -2,421 +2,511 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>KINTOMKUN | กินต้มกัน</title>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{margin:0 0 90px;background:#0c0a0a;color:#f5f0eb;font-family:Kanit,sans-serif;line-height:1.45}
-main,header{max-width:720px;margin:auto}
-main{padding:12px 14px 20px}
+:root{
+  --bg:#0a0606;
+  --card:#141010;
+  --card2:#1a1212;
+  --red:#e31c28;
+  --red2:#c4161f;
+  --gold:#ffc94a;
+  --text:#f5f0eb;
+  --muted:#9a8f8f;
+  --border:#2a1c1c;
+}
+body{
+  margin:0 0 70px;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Kanit,sans-serif;
+  line-height:1.45;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -20%, #4a0a0e44 0%, transparent 60%),
+    linear-gradient(180deg,#0f0808 0%,#0a0606 40%);
+  min-height:100vh;
+}
+main{max-width:480px;margin:0 auto;padding:0 0 20px}
 a{color:inherit;text-decoration:none}
+button{font-family:Kanit,sans-serif;cursor:pointer;border:none;outline:none}
+input,textarea{font-family:Kanit,sans-serif}
 
-/* ===== Header ===== */
-header{
-  position:sticky;top:0;z-index:30;
-  background:linear-gradient(180deg,#1a0c0d 0%,#120808 100%);
-  border-bottom:2px solid #c41a22;
-  padding:10px 12px;
-  display:flex;align-items:center;gap:8px;
-  box-shadow:0 4px 20px #000a;
+/* ===== Top Header ===== */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  display:flex;align-items:center;gap:10px;
+  padding:10px 14px;
+  background:rgba(10,6,6,.92);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid #1e1212;
 }
-header .sq{
-  width:42px;height:42px;padding:0;border:0;border-radius:10px;
-  display:grid;place-items:center;background:#c41a22;cursor:pointer;
+.topbar .icon-btn{
+  width:40px;height:40px;border-radius:12px;
+  background:transparent;display:grid;place-items:center;
+  color:var(--text);font-size:20px;
 }
-header .sq.ghost{background:transparent;border:1px solid #3a2224}
-.logo{flex:1;text-align:center;font-size:18px;font-weight:700;line-height:1.15}
-.logo small{display:block;font-size:11px;color:#ffc94a;font-weight:500}
-.hb{background:none;border:0;padding:2px 4px;font-size:11px;color:#f5f0eb;cursor:pointer;position:relative}
-#count2{position:absolute;top:-4px;right:-4px;background:#c41a22;border-radius:10px;padding:0 5px;font-size:10px;font-weight:600}
-#search{margin-top:8px;width:100%;font:15px Kanit;padding:10px 14px;border-radius:24px;border:1px solid #3a2224;background:#1a1010;color:#fff}
+.topbar .logo-area{
+  flex:1;display:flex;align-items:center;gap:8px;
+  font-weight:700;font-size:17px;
+}
+.topbar .logo-area img{width:32px;height:32px;border-radius:8px}
+.topbar .logo-area span b{color:var(--red)}
+.topbar .right{display:flex;gap:4px}
 
-/* ===== Announcement bar ===== */
-.announce{
-  background:linear-gradient(90deg,#c41a22,#8b0f14);
-  color:#fff;font-size:13px;font-weight:500;
-  padding:8px 14px;text-align:center;
-  overflow:hidden;white-space:nowrap;
+/* ===== Promo pill ===== */
+.promo-pill-wrap{padding:12px 14px 0;text-align:center}
+.promo-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  background:linear-gradient(90deg,#5a1018,#3a0a0e);
+  border:1px solid #8b1a22;
+  color:#ffb0b4;font-size:13px;font-weight:600;
+  padding:8px 18px;border-radius:30px;
 }
-.announce span{display:inline-block;animation:marquee 18s linear infinite}
-@keyframes marquee{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}
+.promo-pill::after{content:"›";font-size:16px}
+
+/* ===== Hero Card ===== */
+.hero-card{
+  margin:14px 14px 0;
+  background:linear-gradient(145deg,#1e0e10 0%,#120808 100%);
+  border:1px solid #3a1a1e;
+  border-radius:20px;
+  overflow:hidden;
+  position:relative;
+  box-shadow:0 8px 32px #0008;
+}
+.hero-card .bg-char{
+  position:absolute;right:-10px;top:10px;
+  width:55%;height:100%;object-fit:cover;
+  opacity:.9;pointer-events:none;
+  mask-image:linear-gradient(90deg,transparent 0%,#000 30%);
+}
+.hero-inner{position:relative;z-index:1;padding:22px 18px 20px}
+.hero-tag{
+  display:inline-block;font-size:11px;font-weight:600;
+  color:#ff8a8e;letter-spacing:.5px;margin-bottom:6px;
+}
+.hero-title{font-size:28px;font-weight:700;line-height:1.15;margin-bottom:4px}
+.hero-title span{color:var(--red)}
+.hero-sub{font-size:13px;color:var(--muted);margin-bottom:16px}
+.hero-btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn-red{
+  background:linear-gradient(180deg,#e31c28,#c4161f);
+  color:#fff;font-weight:600;font-size:14px;
+  padding:12px 20px;border-radius:12px;
+  box-shadow:0 4px 16px #e31c2844;
+}
+.btn-dark{
+  background:#1e1616;color:#ddd;font-weight:500;font-size:13px;
+  padding:12px 14px;border-radius:12px;border:1px solid #332222;
+  display:flex;align-items:center;gap:6px;
+}
+
+/* ===== Announcement ===== */
+.announce-bar{
+  margin:12px 14px 0;
+  background:#161010;border:1px solid #2a1a1a;
+  border-radius:12px;padding:10px 14px;
+  display:flex;align-items:center;gap:10px;font-size:13px;
+}
+.announce-bar .ico{
+  width:28px;height:28px;border-radius:8px;
+  background:var(--red);display:grid;place-items:center;flex-shrink:0;
+}
+.announce-bar .txt{flex:1;color:#ccc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.announce-bar .chev{color:var(--muted);font-size:16px}
+
+/* ===== Auth buttons ===== */
+.auth-row{display:flex;gap:10px;margin:12px 14px 0}
+.auth-row button{flex:1;padding:13px;border-radius:12px;font-weight:600;font-size:14px}
+.btn-outline{background:#161010;border:1px solid #332222;color:#ddd}
+.btn-fill{background:linear-gradient(180deg,#e31c28,#c4161f);color:#fff}
 
 /* ===== Stats ===== */
-.stats{
+.stats-row{
   display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
-  margin:12px 0 4px;
+  margin:14px 14px 0;
 }
-.stats div{
-  background:#161010;border:1px solid #2e1e1f;border-radius:12px;
-  padding:10px 4px;text-align:center;
+.stat-card{
+  background:linear-gradient(160deg,#1a1214,#120c0c);
+  border:1px solid #2a1a1c;border-radius:14px;
+  padding:12px 6px 10px;text-align:center;
+  position:relative;overflow:hidden;
 }
-.stats b{display:block;font-size:20px;color:#ffc94a;font-weight:700}
-.stats small{font-size:11px;color:#aaa}
+.stat-card .char{
+  width:48px;height:48px;margin:0 auto 6px;
+  border-radius:12px;background:#1e1414;
+  display:grid;place-items:center;font-size:24px;
+}
+.stat-card b{display:block;font-size:18px;font-weight:700;color:#fff}
+.stat-card small{font-size:11px;color:var(--muted)}
 
-/* ===== Buttons base ===== */
-button{
-  font:600 14px Kanit,sans-serif;border:none;border-radius:10px;
-  background:#c41a22;color:#fff;padding:11px 16px;cursor:pointer;
-  transition:filter .15s,transform .1s;
+/* ===== Quick links ===== */
+.quick-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 14px 0}
+.quick-btn{
+  background:#161010;border:1px solid #2a1a1a;border-radius:12px;
+  padding:14px 12px;display:flex;align-items:center;gap:10px;
+  font-size:13px;font-weight:500;color:#ddd;
 }
-button:active{transform:scale(.97)}
-button.ghost{background:transparent;border:1px solid #c41a22;color:#ff8a8e}
-button.wide{width:100%;margin-top:8px;padding:14px;font-size:16px;border-radius:12px}
-button:disabled{opacity:.45;cursor:not-allowed}
+.quick-btn .ico{font-size:20px}
 
-/* ===== Inputs ===== */
-input,textarea{
-  width:100%;font:15px Kanit,sans-serif;padding:12px 14px;margin:6px 0;
-  border-radius:10px;border:1px solid #3a2224;background:#1a1010;color:#fff;
+/* ===== Section title ===== */
+.sec-title{
+  display:flex;align-items:center;justify-content:space-between;
+  margin:20px 14px 10px;font-size:16px;font-weight:700;
 }
-input:focus,textarea:focus{outline:none;border-color:#c41a22}
-
-/* ===== Slides ===== */
-.slides{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:12px 0 6px;-webkit-overflow-scrolling:touch}
-.slide{flex:0 0 100%;scroll-snap-align:start;height:180px;border-radius:16px;overflow:hidden;position:relative}
-.slide img{width:100%;height:100%;object-fit:cover}
-.slide span{position:absolute;bottom:0;left:0;right:0;padding:10px 14px;background:linear-gradient(transparent,#000d);font-weight:600;font-size:15px}
-#dots{display:flex;justify-content:center;gap:6px;margin-bottom:12px}
-#dots button{width:8px;height:8px;padding:0;border:0;border-radius:4px;background:#555}
-#dots button.on{width:24px;background:#c41a22}
-
-/* ===== Feature strip ===== */
-.feat{
-  display:grid;grid-template-columns:1fr 1fr;
-  background:#161010;border:1px solid #2e1e1f;border-radius:14px;
-  margin:12px 0;overflow:hidden;
+.sec-title span{display:flex;align-items:center;gap:6px}
+.sec-title span::before{
+  content:"";width:4px;height:16px;background:var(--red);border-radius:2px;
 }
-.feat>div{display:flex;gap:10px;align-items:center;padding:12px 10px;border:.5px solid #2a1a1b}
-.feat i{flex:0 0 38px;height:38px;border-radius:10px;background:#1e1212;display:grid;place-items:center}
-.feat p{margin:0;font-size:13px}.feat small{display:block;color:#999;font-size:11px}
+.sec-title a{font-size:13px;color:var(--gold);font-weight:500}
 
-/* ===== Category grid ===== */
-h3.sec{
-  border-left:5px solid #c41a22;padding-left:10px;
-  font-size:18px;font-weight:700;margin:18px 0 10px;
+/* ===== Category chips ===== */
+.cat-scroll{
+  display:flex;gap:8px;overflow-x:auto;padding:0 14px 4px;
+  -webkit-overflow-scrolling:touch;
 }
-.cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
-.cgrid button{
-  display:flex;flex-direction:column;align-items:center;
-  padding:0 0 10px;background:#161010;border:1px solid #2e1e1f;
-  border-radius:14px;overflow:hidden;min-width:0;
+.cat-chip{
+  flex:0 0 auto;padding:8px 16px;border-radius:20px;
+  background:#161010;border:1px solid #2a1a1a;
+  font-size:13px;font-weight:500;color:#ccc;
 }
-.cgrid img,.cgrid em{width:100%;aspect-ratio:1;object-fit:cover;background:#2a1a1b}
-.cgrid span{margin-top:6px;font-size:13px;font-weight:500}
-.cgrid small{color:#ffc94a;font-size:11px;font-weight:400}
-.cgrid button.main{background:linear-gradient(145deg,#c41a22,#8b0f14);border-color:#e0353d;color:#fff;box-shadow:0 4px 16px #c41a2244}
-.cgrid .main small{color:#ffd98a}
-
-/* ===== New strip ===== */
-.new{background:#141010;border-radius:16px;padding:12px;margin:14px 0;border:1px solid #2a1a1b}
-.newhead{display:flex;justify-content:space-between;align-items:center}
-.newhead button{background:none;border:0;color:#ffc94a;font-size:13px;padding:0}
-.strip{display:flex;gap:10px;overflow-x:auto;margin-top:10px;padding-bottom:4px}
-.strip .card{flex:0 0 46%;position:relative}
+.cat-chip.on{background:var(--red);border-color:var(--red);color:#fff}
 
 /* ===== Product grid ===== */
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.card{
-  background:#161010;border:1px solid #2e1e1f;border-radius:14px;
-  overflow:hidden;cursor:pointer;position:relative;
-  transition:border-color .15s,box-shadow .15s;
+.prod-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+  padding:0 14px;margin-top:8px;
 }
-.card:hover{border-color:#c41a22;box-shadow:0 6px 20px #0008}
-.card .pic,.big{width:100%;aspect-ratio:1;object-fit:cover;background:#2a1a1b;display:block}
-.card .body{padding:10px 10px 12px}
-.card .name{font-size:14px;font-weight:500;line-height:1.3;margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.price{color:#ffc94a;font-size:18px;font-weight:700}
-.price .old{font-size:13px;color:#888;text-decoration:line-through;font-weight:400;margin-right:6px}
-.badge-sale{
+.prod-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:14px;overflow:hidden;position:relative;
+}
+.prod-card .img-wrap{position:relative;aspect-ratio:1;background:#1a1212}
+.prod-card img{width:100%;height:100%;object-fit:cover}
+.prod-card .badge{
   position:absolute;top:8px;left:8px;
-  background:linear-gradient(135deg,#c41a22,#e0353d);
-  color:#fff;font-size:11px;font-weight:600;
-  padding:3px 8px;border-radius:6px;z-index:1;
+  background:var(--red);color:#fff;font-size:11px;font-weight:600;
+  padding:3px 8px;border-radius:6px;
 }
-.stock{font-size:12px;color:#aaa;margin-top:2px}
-.stock.low{color:#ff6b70}
-.soldout{opacity:.5;pointer-events:none}
-.sold{display:block;color:#ff555b;font-weight:700;font-size:15px;margin-top:4px}
-.card .cta{
-  display:block;width:100%;margin-top:8px;padding:9px;
-  font-size:13px;border-radius:8px;text-align:center;
-  background:#c41a22;color:#fff;font-weight:600;
+.prod-card .body{padding:10px}
+.prod-card .name{
+  font-size:13px;font-weight:500;line-height:1.3;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  margin-bottom:4px;min-height:34px;
 }
-
-/* ===== Promo page ===== */
-#promo{position:relative;margin:-14px;padding:24px 16px 30px;background:radial-gradient(circle at 70% 30%,#8b0f14 0%,#0c0a0a 65%)}
-.fan{display:flex;justify-content:center;align-items:center;min-height:170px}
-.fan img{width:32%;aspect-ratio:1;object-fit:cover;background:#fff;border:2px solid #eac25c;border-radius:14px;margin:0 -6px;box-shadow:0 8px 18px #0009}
-.fan img:first-child:not(:only-child){transform:rotate(-8deg)}
-.fan img:nth-child(2){width:40%;z-index:1}
-.fan img:nth-child(3){transform:rotate(8deg)}
-.badge{position:absolute;right:16px;top:140px;z-index:2;width:86px;height:86px;border-radius:50%;background:#eac25c;color:#4a0a0e;display:grid;place-items:center;text-align:center;font-weight:700;padding:6px;font-size:13px}
-.pill{display:inline-block;border:1px solid #eac25c;color:#ffe29a;border-radius:30px;padding:5px 14px;margin-top:12px;font-size:13px}
-#promo h1{font-size:36px;line-height:1.25;margin:10px 0;font-weight:700}
-#promo h1 em{display:block;font-style:normal;color:#eac25c}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-.chips span{border:1px solid #ffffff22;border-radius:10px;padding:7px 12px;background:#0005;font-size:13px}
-.count{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0;text-align:center}
-.count div{border:1px solid #eac25c66;border-radius:12px;padding:10px 0;background:#0006}
-.count b{display:block;font-size:24px;color:#ffe29a}
-
-/* ===== Detail ===== */
-.hero{display:block;width:100%;padding:0;border:0;background:#161010;border-radius:16px;overflow:hidden}
-.hero img{width:100%;aspect-ratio:1;object-fit:contain;display:block}
-.crumb{color:#ff6b70;font-size:13px;margin:10px 0}
-.crumb button{background:none;border:0;padding:0;color:#ff6b70;font-size:13px}
-.buy{display:flex;justify-content:space-between;align-items:center;margin:12px 0}
-.buy .price{font-size:26px}
-.step{display:flex;align-items:center;gap:14px}
-.step button{width:42px;height:42px;padding:0;font-size:20px;border-radius:10px}
-.desc{white-space:pre-line;color:#ddd;font-size:14px;line-height:1.6}
-
-/* ===== Cart ===== */
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #2e1e1f}
-#total{font-size:20px;font-weight:700;color:#ffc94a;margin:12px 0}
-.agree{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:14px}
-.agree input{width:20px;height:20px;margin:0;flex:0 0 20px}
-
-/* ===== Drawer ===== */
-aside{
-  position:fixed;top:0;bottom:0;left:0;width:min(86vw,320px);z-index:40;
-  background:#120808;border-right:2px solid #c41a22;padding:16px;
-  overflow-y:auto;transform:translateX(-105%);visibility:hidden;transition:.22s;
+.prod-card .price{font-size:16px;font-weight:700;color:var(--gold)}
+.prod-card .old{font-size:12px;color:#777;text-decoration:line-through;margin-right:4px;font-weight:400}
+.prod-card .stock{font-size:11px;color:var(--muted);margin-top:2px}
+.prod-card .stock.low{color:#ff6b70}
+.prod-card .cta{
+  display:block;margin-top:8px;padding:9px;
+  background:var(--red);color:#fff;text-align:center;
+  border-radius:8px;font-size:13px;font-weight:600;
 }
-aside.open{transform:none;visibility:visible}
-aside .x{width:auto;margin-left:auto;font-size:20px;padding:2px 8px;background:none;border:0}
-.dsearch{display:flex;border:1.5px solid #3a2224;border-radius:24px;overflow:hidden;margin:10px 0}
-.dsearch input{border:0;margin:0;border-radius:0;flex:1;min-width:0;padding:10px 14px}
-aside .dsearch button{width:auto;background:#c41a22;border:0;padding:0 16px;border-radius:0}
-aside .cat{
+.soldout{opacity:.45;pointer-events:none}
+.soldout .cta{background:#444}
+
+/* ===== Drawer (hamburger menu) ===== */
+#shade{
+  position:fixed;inset:0;background:#000a;z-index:50;
+  opacity:0;visibility:hidden;transition:.25s;
+}
+#shade.show{opacity:1;visibility:visible}
+#drawer{
+  position:fixed;top:0;bottom:0;left:0;width:min(82vw,320px);z-index:55;
+  background:#0e0a0a;
+  transform:translateX(-105%);transition:transform .28s cubic-bezier(.4,0,.2,1);
+  overflow-y:auto;display:flex;flex-direction:column;
+}
+#drawer.open{transform:none}
+.drawer-head{
+  padding:20px 16px 16px;
+  background:linear-gradient(160deg,#1e0e12,#120808);
+  border-bottom:1px solid #2a1a1a;
+}
+.drawer-head .close{
+  position:absolute;top:14px;right:14px;
+  width:36px;height:36px;border-radius:10px;
+  background:#1a1212;color:#aaa;font-size:18px;
+  display:grid;place-items:center;
+}
+.drawer-welcome{
+  display:flex;align-items:center;gap:12px;margin-top:8px;
+}
+.drawer-welcome .avatar{
+  width:52px;height:52px;border-radius:14px;
+  background:#1e1414;display:grid;place-items:center;font-size:26px;
+}
+.drawer-welcome .info b{display:block;font-size:16px}
+.drawer-welcome .info small{color:var(--muted);font-size:12px}
+.drawer-login-btn{
+  margin-top:14px;width:100%;padding:12px;
+  background:linear-gradient(180deg,#e31c28,#c4161f);
+  color:#fff;font-weight:600;border-radius:12px;font-size:14px;
+}
+.drawer-section{padding:12px 0}
+.drawer-label{
+  padding:8px 16px;font-size:12px;color:var(--muted);
+  font-weight:600;letter-spacing:.3px;
+}
+.drawer-item{
   display:flex;align-items:center;gap:12px;
-  background:#1a1010;border:1px solid #2e1e1f;border-radius:12px;
-  padding:8px 12px 8px 8px;margin-bottom:8px;width:100%;text-align:left;
+  padding:13px 16px;font-size:14px;color:#ddd;
+  border:none;background:transparent;width:100%;text-align:left;
 }
-aside .cat.main{background:linear-gradient(90deg,#c41a22,#8b0f14);border-color:#e0353d}
-.cat img,.cat em{width:48px;height:48px;border-radius:8px;object-fit:cover;background:#2a1a1b}
-.cat span{flex:1;font-weight:500}
-.cat b{font-size:18px;opacity:.7}
-.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
-aside .dgrid button{
-  display:flex;align-items:center;gap:8px;
-  background:#1a1010;border:1px solid #2e1e1f;border-radius:12px;
-  padding:12px 8px;font-size:13px;text-align:left;
-}
-aside .lbtn{background:#06c755;border:0;border-radius:12px;text-align:center;margin-top:14px;font-size:15px;padding:14px}
-#shade{position:fixed;inset:0;background:#000a;z-index:35}
+.drawer-item:active,.drawer-item.on{background:#1a1010}
+.drawer-item .ico{width:22px;text-align:center;font-size:18px}
+.drawer-item .chev{margin-left:auto;color:#555;font-size:14px}
+.drawer-item.on{color:#fff;background:linear-gradient(90deg,#2a0e12,#1a0a0c);border-left:3px solid var(--red)}
 
-/* ===== Bottom nav ===== */
-nav#tabs{
-  position:fixed;bottom:0;left:0;right:0;z-index:25;
-  display:flex;background:#120808;border-top:2px solid #c41a22;
-  border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom,0);
-  box-shadow:0 -4px 20px #0008;
+/* ===== Bottom Tab ===== */
+#tabs{
+  position:fixed;bottom:0;left:0;right:0;z-index:40;
+  display:flex;background:#0e0a0a;
+  border-top:1px solid #1e1212;
+  padding:6px 0 env(safe-area-inset-bottom,6px);
+  max-width:480px;margin:0 auto;
 }
-nav#tabs button{
-  flex:1;background:none;border:0;padding:8px 0 10px;
-  display:flex;flex-direction:column;align-items:center;gap:3px;
-  font-weight:400;font-size:11px;color:#aaa;position:relative;
+#tabs button{
+  flex:1;background:none;border:0;padding:6px 0;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  font-size:10px;color:#777;font-weight:500;
 }
-nav#tabs button.on{color:#ffc94a}
-nav#tabs button.on::after{
-  content:"";position:absolute;bottom:4px;width:20px;height:3px;
-  border-radius:2px;background:#ffc94a;
+#tabs button.on{color:var(--red)}
+#tabs button .ico{font-size:20px;line-height:1}
+#tabs .badge-count{
+  position:absolute;top:2px;right:18%;
+  background:var(--red);color:#fff;font-size:10px;
+  padding:0 5px;border-radius:8px;font-weight:600;
 }
-nav#tabs .line i{
-  position:absolute;top:-32px;width:60px;height:60px;border-radius:50%;
-  background:#c41a22;border:3px solid #ff6b70;box-shadow:0 0 14px #c41a22;
-  display:grid;place-items:center;font-size:0;
-}
-nav#tabs .line i::after{
-  content:"LINE";width:34px;height:34px;border-radius:9px;
-  background:#06c755;display:grid;place-items:center;
-  font:700 10px Kanit,sans-serif;font-style:normal;color:#fff;
-}
-#count{position:absolute;top:2px;right:18%;background:#c41a22;border-radius:10px;padding:0 5px;font-size:10px;color:#fff}
 
-/* ===== Misc ===== */
-.note{color:#ffc94a;font-size:12px;text-align:center;margin:16px 0}
+/* ===== Detail / Cart / etc ===== */
+.page{padding:14px;max-width:480px;margin:0 auto}
+.page h2{font-size:20px;margin-bottom:12px}
+.back-btn{background:none;border:0;color:var(--red);font-size:14px;margin-bottom:10px;display:inline-flex;align-items:center;gap:4px}
+.detail-img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;background:#1a1212}
+.detail-price{font-size:26px;font-weight:700;color:var(--gold);margin:10px 0}
+.qty-row{display:flex;align-items:center;gap:14px;margin:12px 0}
+.qty-row button{width:40px;height:40px;border-radius:10px;background:#1e1616;border:1px solid #332222;color:#fff;font-size:18px}
+.qty-row b{font-size:18px}
+.opt-btn{padding:8px 14px;border-radius:8px;background:#1e1616;border:1px solid #332222;color:#ddd;margin:2px 4px 2px 0;font-size:13px}
+.opt-btn.on{background:var(--red);border-color:var(--red);color:#fff}
+.full-btn{width:100%;padding:14px;border-radius:12px;background:linear-gradient(180deg,#e31c28,#c4161f);color:#fff;font-weight:600;font-size:15px;margin-top:12px}
+.full-btn:disabled{opacity:.4}
+.cart-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #2a1a1a}
+.cart-total{font-size:20px;font-weight:700;color:var(--gold);margin:14px 0}
+input,textarea{
+  width:100%;padding:12px 14px;margin:6px 0;
+  border-radius:10px;border:1px solid #2a1a1a;
+  background:#141010;color:#fff;font-size:15px;
+}
+.note{color:var(--gold);font-size:12px;text-align:center;margin:16px 0}
 #msg{
-  position:fixed;left:16px;right:16px;bottom:100px;z-index:50;
+  position:fixed;left:16px;right:16px;bottom:80px;z-index:60;
   background:#fff;color:#1a0a0a;padding:12px 16px;border-radius:10px;
   text-align:center;font-weight:500;box-shadow:0 8px 24px #0008;
+  max-width:448px;margin:0 auto;
 }
 [hidden]{display:none!important}
-#zoom{position:fixed;inset:0;z-index:60;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto}
-#zoom img{width:100%;max-height:85vh;object-fit:contain}
-#age{position:fixed;inset:0;z-index:70;background:#0c0a0af5;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center}
-#age>div{max-width:360px;width:100%}
-#age h2{font-size:22px;margin-bottom:10px}
-#age p{color:#ccc;margin-bottom:16px}
-
-/* Desktop */
-@media(min-width:900px){
-  body{margin-left:260px;margin-bottom:0}
-  aside{transform:none;visibility:visible;width:250px}
-  aside .x,#menuBtn,#shade,nav#tabs{display:none}
-  #msg{left:280px}
-  header{max-width:none}
-  main{max-width:900px}
+#age{
+  position:fixed;inset:0;z-index:80;background:#0a0606f2;
+  display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;
 }
+#age>div{max-width:340px}
+#age h2{font-size:22px;margin-bottom:10px}
+#age p{color:#aaa;margin-bottom:20px;font-size:14px}
+#zoom{position:fixed;inset:0;z-index:70;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#zoom img{max-width:100%;max-height:85vh;object-fit:contain}
+.agree{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:13px}
+.agree input{width:18px;height:18px;margin:2px 0 0;flex-shrink:0}
+
+/* Admin simple */
+.admin-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #2a1a1a;font-size:13px;gap:8px}
+.admin-row button{padding:6px 10px;font-size:12px;border-radius:6px}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 </head>
 <body>
-<div id="age" role="dialog" aria-modal="true" aria-labelledby="ageTitle">
+
+<!-- Age Gate -->
+<div id="age" role="dialog">
   <div>
     <h2 id="ageTitle">ยืนยันอายุก่อนเข้าร้าน</h2>
     <p id="ageText">ห้ามจำหน่ายแก่ผู้อายุต่ำกว่า 18 ปี สตรีมีครรภ์ และสตรีให้นมบุตร</p>
     <div id="ageBtns">
-      <button class="wide" onclick="ageOk()">ฉันอายุ 18 ปีขึ้นไป และไม่ได้ตั้งครรภ์หรือให้นมบุตร</button>
-      <button class="wide ghost" onclick="ageNo()">ไม่ใช่</button>
+      <button class="full-btn" onclick="ageOk()">ฉันอายุ 18 ปีขึ้นไป และไม่ได้ตั้งครรภ์หรือให้นมบุตร</button>
+      <button class="full-btn" style="background:#222;margin-top:8px" onclick="ageNo()">ไม่ใช่</button>
     </div>
   </div>
 </div>
 
+<!-- Shade + Drawer -->
+<div id="shade" onclick="drawer(false)"></div>
 <aside id="drawer">
-  <button class="x" onclick="drawer(false)" aria-label="ปิดเมนู">✕</button>
-  <form class="dsearch" onsubmit="event.preventDefault();find2($('dq').value)">
-    <input id="dq" placeholder="ค้นหาสินค้า...">
-    <button aria-label="ค้นหา">ค้นหา</button>
-  </form>
-  <h4 style="margin:14px 0 8px;font-size:14px;color:#aaa">หมวดหมู่สินค้า</h4>
-  <div id="cats"></div>
-  <h4 style="margin:16px 0 8px;font-size:14px;color:#aaa">เมนู</h4>
-  <div class="dgrid">
-    <button onclick="go('shop');document.querySelector('.new')?.scrollIntoView()">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ff6b70" stroke-width="2"><path d="M12 3l2.8 6 6.2.8-4.6 4.4 1.2 6.3L12 17.5l-5.6 3 1.2-6.3L3 9.8 9.2 9z"/></svg>
-      สินค้าเข้าใหม่
-    </button>
-    <button onclick="go('promo')">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ff6b70" stroke-width="2"><path d="M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01"/></svg>
-      โปรโมชั่น
-    </button>
-    <button onclick="go('cart')">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ff6b70" stroke-width="2"><path d="M3 4h3l2 11h10l3-8H7M9 20h.01M17 20h.01"/></svg>
-      ตะกร้า
-    </button>
-    <button onclick="go('admin')">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ff6b70" stroke-width="2"><path d="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 20c1-6 15-6 16 0"/></svg>
-      จัดการร้าน
+  <div class="drawer-head">
+    <button class="close" onclick="drawer(false)">✕</button>
+    <div class="drawer-welcome">
+      <div class="avatar">🍵</div>
+      <div class="info">
+        <b>ยินดีต้อนรับ</b>
+        <small id="drawerUser">เข้าสู่ระบบเพื่อสั่งซื้อ</small>
+      </div>
+    </div>
+    <button class="drawer-login-btn" id="drawerLoginBtn" onclick="lineAccount()">เข้าสู่ระบบ →</button>
+  </div>
+  <div class="drawer-section">
+    <div class="drawer-label">/// เมนูหลัก</div>
+    <button class="drawer-item on" onclick="go('shop');drawer(false)"><span class="ico">🏠</span> หน้าหลัก <span class="chev">›</span></button>
+    <button class="drawer-item" onclick="go('shop');$('allTitle')?.scrollIntoView();drawer(false)"><span class="ico">🛍️</span> สินค้าทั้งหมด <span class="chev">›</span></button>
+    <button class="drawer-item" onclick="go('promo');drawer(false)"><span class="ico">🔥</span> โปรโมชั่น <span class="chev">›</span></button>
+    <button class="drawer-item" onclick="go('cart');drawer(false)"><span class="ico">🛒</span> ตะกร้า <span class="chev">›</span></button>
+    <button class="drawer-item" onclick="openLine()"><span class="ico">💬</span> ติดต่อ LINE <span class="chev">›</span></button>
+    <button class="drawer-item" onclick="go('admin');drawer(false)"><span class="ico">⚙️</span> จัดการร้าน <span class="chev">›</span></button>
+  </div>
+</aside>
+
+<!-- Top Bar -->
+<header class="topbar">
+  <button class="icon-btn" onclick="drawer(true)" aria-label="เมนู">☰</button>
+  <div class="logo-area">
+    <span>KINTOM<span style="color:var(--red)">KUN</span></span>
+  </div>
+  <div class="right">
+    <button class="icon-btn" onclick="openSearch()" aria-label="ค้นหา">🔍</button>
+    <button class="icon-btn" onclick="go('cart')" style="position:relative" aria-label="ตะกร้า">
+      🛒<span id="count2" class="badge-count" style="display:none">0</span>
     </button>
   </div>
-  <button class="lbtn" onclick="openLine()">สั่งซื้อ / สอบถามทาง LINE</button>
-</aside>
-<div id="shade" onclick="drawer(false)" hidden></div>
-
-<header>
-  <button id="menuBtn" class="sq" onclick="drawer(true)" aria-label="เปิดเมนู">
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-  </button>
-  <button class="sq ghost" onclick="openSearch()" aria-label="ค้นหา">
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ff6b70" stroke-width="2"><path d="M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM15.5 15.5L20 20"/></svg>
-  </button>
-  <span class="logo">KINTOMKUN<small>กินต้มกัน</small></span>
-  <button class="hb" onclick="lineAccount()">
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ff6b70" stroke-width="2"><path d="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 20c1-6 15-6 16 0"/></svg><br>
-    <span id="account">เข้าสู่ระบบ</span>
-  </button>
-  <button class="hb" onclick="show('cart')">
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ff6b70" stroke-width="2"><path d="M3 4h3l2 11h10l3-8H7M9 20h.01M17 20h.01"/></svg><br>
-    ตะกร้า<b id="count2">0</b>
-  </button>
-  <input id="search" placeholder="ค้นหาสินค้า" oninput="render()" hidden>
 </header>
-
-<!-- Announcement -->
-<div class="announce"><span>โปรโมชั่นประจำร้าน · สินค้าคุณภาพ · สั่งง่ายผ่าน LINE · จัดส่งทั่วประเทศ · ห้ามจำหน่ายผู้ต่ำกว่า 18 ปี</span></div>
+<input id="search" placeholder="ค้นหาสินค้า..." oninput="render()" hidden
+  style="margin:8px 14px;width:calc(100% - 28px);padding:12px 16px;border-radius:24px;border:1px solid #2a1a1a;background:#141010;color:#fff;font-size:15px">
 
 <main>
+<!-- ========== SHOP ========== -->
 <section id="shop">
-  <!-- Stats -->
-  <div class="stats">
-    <div><b id="statItems">-</b><small>สินค้า</small></div>
-    <div><b id="statStock">-</b><small>สต็อกทั้งหมด</small></div>
-    <div><b id="statCats">3</b><small>หมวดหมู่</small></div>
+  <div class="promo-pill-wrap">
+    <div class="promo-pill" onclick="go('promo')">โปรโมชั่นประจำร้าน · ดูเพิ่ม</div>
   </div>
 
-  <div class="slides" id="slides"></div>
-  <div id="dots"></div>
-
-  <div class="feat">
-    <div><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ffc94a" stroke-width="2"><path d="M12 3l8 3v5c0 5-4 8-8 10-4-2-8-5-8-10V6zM9 12l2 2 4-4"/></svg></i>
-      <p><b>ดูรายละเอียด</b><small>กดที่สินค้าได้เลย</small></p></div>
-    <div><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ffc94a" stroke-width="2"><path d="M12 3l9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8"/></svg></i>
-      <p><b>เลือกตัวเลือก</b><small>กำหนดจำนวนได้</small></p></div>
-    <div><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ffc94a" stroke-width="2"><path d="M4 4h16v12H9l-5 4zM8 9h8M8 12h5"/></svg></i>
-      <p><b>สั่งผ่านข้อความ</b><small>ร้านยืนยันออเดอร์</small></p></div>
-    <div><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ffc94a" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8v5M12 16h.01"/></svg></i>
-      <p><b>เฉพาะ 18+</b><small>งดขายสตรีมีครรภ์/ให้นม</small></p></div>
-  </div>
-
-  <h3 class="sec">หมวดหมู่สินค้า</h3>
-  <div class="cgrid" id="cgrid"></div>
-
-  <div class="new">
-    <div class="newhead">
-      <h3 class="sec" style="margin:0;border:0;padding:0">สินค้ามาใหม่</h3>
-      <button onclick="$('allTitle').scrollIntoView()">ดูทั้งหมด →</button>
+  <div class="hero-card">
+    <div class="hero-inner">
+      <div class="hero-tag">/// PREMIUM SHOP</div>
+      <div class="hero-title">KINTOM<br><span>KUN</span></div>
+      <div class="hero-sub">กินต้มกัน · สินค้าคุณภาพ<br>จัดส่งทั่วประเทศ</div>
+      <div class="hero-btns">
+        <button class="btn-red" onclick="$('allTitle').scrollIntoView({behavior:'smooth'})">เลือกดูสินค้า →</button>
+        <button class="btn-dark" onclick="go('promo')">🔥 โปรโมชั่น</button>
+      </div>
     </div>
-    <div class="strip" id="strip"></div>
   </div>
 
-  <h3 id="allTitle" class="sec" style="scroll-margin-top:120px">สินค้าทั้งหมด</h3>
-  <p id="status" style="color:#aaa;font-size:14px">กำลังโหลดสินค้า...</p>
-  <div class="grid" id="products"></div>
+  <div class="announce-bar">
+    <div class="ico">📢</div>
+    <div class="txt">สินค้าคุณภาพ · สั่งง่ายผ่าน LINE · ห้ามจำหน่ายผู้ต่ำกว่า 18 ปี</div>
+    <div class="chev">›</div>
+  </div>
+
+  <div class="auth-row">
+    <button class="btn-outline" onclick="lineAccount()" id="authLoginBtn">เข้าสู่ระบบ</button>
+    <button class="btn-fill" onclick="openLine()">สอบถาม LINE</button>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="char">📦</div>
+      <b id="statItems">-</b>
+      <small>สินค้าในร้าน</small>
+    </div>
+    <div class="stat-card">
+      <div class="char">📊</div>
+      <b id="statStock">-</b>
+      <small>สต็อกทั้งหมด</small>
+    </div>
+    <div class="stat-card">
+      <div class="char">✅</div>
+      <b id="statSold">-</b>
+      <small>พร้อมส่ง</small>
+    </div>
+  </div>
+
+  <div class="quick-row">
+    <button class="quick-btn" onclick="openLine()"><span class="ico">🎧</span> ติดต่อแอดมิน</button>
+    <button class="quick-btn" onclick="go('promo')"><span class="ico">📖</span> ดูโปรโมชั่น</button>
+  </div>
+
+  <div class="sec-title">
+    <span>หมวดหมู่</span>
+  </div>
+  <div class="cat-scroll" id="catScroll"></div>
+
+  <div class="sec-title" id="allTitle" style="scroll-margin-top:60px">
+    <span>สินค้าทั้งหมด</span>
+    <a href="#" onclick="event.preventDefault();$('search').hidden=false;$('search').focus()">ค้นหา</a>
+  </div>
+  <p id="status" style="padding:0 14px;color:#888;font-size:13px">กำลังโหลด...</p>
+  <div class="prod-grid" id="products"></div>
   <p class="note">ห้ามจำหน่ายแก่ผู้อายุต่ำกว่า 18 ปี สตรีมีครรภ์ และสตรีให้นมบุตร</p>
 </section>
 
-<section id="detail" hidden></section>
+<!-- ========== DETAIL ========== -->
+<section id="detail" class="page" hidden></section>
 
-<section id="promo" hidden>
-  <div class="fan" id="fan"></div>
-  <div class="badge" id="pBadge" hidden></div>
-  <span class="pill" id="pMonth"></span>
-  <h1>โปรโมชั่น<em id="pTitle"></em></h1>
-  <p id="pText" style="color:#ddd"></p>
-  <div class="chips" id="pChips"></div>
-  <div class="count" id="pCount"></div>
-  <button class="wide" onclick="go('shop');$('allTitle').scrollIntoView()">เลือกซื้อสินค้า</button>
-  <p class="note">ห้ามจำหน่ายแก่ผู้อายุต่ำกว่า 18 ปี สตรีมีครรภ์ และสตรีให้นมบุตร</p>
+<!-- ========== PROMO ========== -->
+<section id="promo" class="page" hidden>
+  <button class="back-btn" onclick="go('shop')">← กลับ</button>
+  <h2>โปรโมชั่น</h2>
+  <div id="promoBody" style="background:#141010;border-radius:16px;padding:20px;border:1px solid #2a1a1a">
+    <p id="pTitle" style="font-size:20px;font-weight:700;color:var(--gold)"></p>
+    <p id="pText" style="color:#ccc;margin:8px 0 16px"></p>
+    <div id="pChips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px"></div>
+    <button class="full-btn" onclick="go('shop');$('allTitle').scrollIntoView()">เลือกซื้อสินค้า</button>
+  </div>
+  <p class="note">ห้ามจำหน่ายแก่ผู้อายุต่ำกว่า 18 ปี</p>
 </section>
 
-<section id="cart" hidden>
-  <h3 class="sec">ตะกร้าสินค้า</h3>
+<!-- ========== CART ========== -->
+<section id="cart" class="page" hidden>
+  <button class="back-btn" onclick="go('shop')">← กลับ</button>
+  <h2>ตะกร้าสินค้า</h2>
   <div id="lines"></div>
-  <h3 id="total"></h3>
-  <p id="who" style="color:#aaa;font-size:14px;margin:8px 0"></p>
+  <div class="cart-total" id="total"></div>
+  <p id="who" style="color:#888;font-size:13px;margin-bottom:8px"></p>
   <input id="phone" type="tel" placeholder="เบอร์โทรศัพท์">
-  <p style="margin:10px 0 4px;font-size:14px">แตะแผนที่เพื่อปักหมุดที่จัดส่ง</p>
-  <button class="ghost" onclick="locate()">ใช้ตำแหน่งปัจจุบัน</button>
-  <div id="map" style="height:240px;margin:8px 0;border-radius:12px;position:relative;z-index:0"></div>
+  <p style="font-size:13px;margin:10px 0 4px">แตะแผนที่เพื่อปักหมุดที่จัดส่ง</p>
+  <button class="btn-dark" style="margin-bottom:8px" onclick="locate()">📍 ใช้ตำแหน่งปัจจุบัน</button>
+  <div id="map" style="height:220px;border-radius:12px;margin-bottom:10px"></div>
   <textarea id="note" rows="2" maxlength="200" placeholder="หมายเหตุ เช่น วางไว้ที่อาคาร A"></textarea>
-  <p style="margin:12px 0 6px">วิธีชำระเงิน</p>
+  <p style="margin:12px 0 6px;font-size:14px">วิธีชำระเงิน</p>
   <label class="agree"><input type="radio" name="pay" value="cod" checked> เก็บเงินปลายทาง</label>
   <label class="agree"><input type="radio" name="pay" value="qr"> สแกน QR</label>
-  <div id="qrBox" style="text-align:center;margin:10px 0" hidden>
-    <p id="qrTotal" style="font-weight:600;color:#ffc94a"></p>
-    <img id="qrImg" alt="QR รับเงินของร้าน" style="width:100%;max-width:300px;border-radius:12px">
-    <p style="font-size:13px;color:#aaa;margin:6px 0">โอนแล้วแนบสลิป</p>
+  <div id="qrBox" hidden style="text-align:center;margin:10px 0">
+    <p id="qrTotal" style="color:var(--gold);font-weight:600"></p>
+    <img id="qrImg" alt="QR" style="width:100%;max-width:280px;border-radius:12px">
+    <p style="font-size:12px;color:#888;margin:6px 0">โอนแล้วแนบสลิป</p>
     <input id="slip" type="file" accept="image/*">
   </div>
   <label class="agree"><input id="agree" type="checkbox"> ยืนยันว่าอายุ 18 ปีขึ้นไป และไม่ได้ตั้งครรภ์หรือให้นมบุตร</label>
-  <button class="wide" onclick="sendOrder()">สั่งซื้อ</button>
-  <p class="note">ชื่อ LINE เบอร์โทร และตำแหน่ง ใช้สำหรับติดต่อและจัดส่งออเดอร์นี้</p>
+  <button class="full-btn" onclick="sendOrder()">สั่งซื้อ</button>
+  <p class="note">ชื่อ LINE เบอร์โทร และตำแหน่ง ใช้สำหรับติดต่อและจัดส่ง</p>
 </section>
 
-<section id="done" hidden></section>
+<!-- ========== DONE ========== -->
+<section id="done" class="page" hidden></section>
 
-<section id="admin" hidden>
-  <h3 class="sec">จัดการร้านค้า</h3>
+<!-- ========== ADMIN ========== -->
+<section id="admin" class="page" hidden>
+  <button class="back-btn" onclick="go('shop')">← กลับ</button>
+  <h2>จัดการร้านค้า</h2>
   <div id="login">
     <input id="email" type="email" placeholder="อีเมลแอดมิน">
     <input id="password" type="password" placeholder="รหัสผ่าน">
-    <button class="wide" onclick="login()">เข้าสู่ระบบ</button>
+    <button class="full-btn" onclick="login()">เข้าสู่ระบบ</button>
   </div>
   <div id="manage" hidden>
     <input id="newStock" type="number" min="0" placeholder="จำนวนสต๊อกเริ่มต้น">
@@ -425,41 +515,33 @@ nav#tabs .line i::after{
     <textarea id="newDesc" rows="3" placeholder="รายละเอียดสินค้า"></textarea>
     <input id="newImage" type="file" accept="image/*">
     <input id="newOptions" placeholder="ตัวเลือก คั่นด้วย ,">
-    <button class="wide" id="addBtn" onclick="addProduct()">เพิ่มสินค้า</button>
-    <button class="wide ghost" id="cancelBtn" onclick="resetForm()" hidden>ยกเลิกการแก้ไข</button>
+    <button class="full-btn" id="addBtn" onclick="addProduct()">เพิ่มสินค้า</button>
+    <button class="full-btn" id="cancelBtn" onclick="resetForm()" hidden style="background:#333;margin-top:6px">ยกเลิกการแก้ไข</button>
     <div id="adminItems" style="margin-top:16px"></div>
-    <h3 class="sec">ออเดอร์ล่าสุด</h3>
-    <button class="ghost" onclick="drawOrders()">รีเฟรช</button>
+    <h3 style="margin:20px 0 8px;font-size:16px">ออเดอร์ล่าสุด</h3>
+    <button class="btn-dark" onclick="drawOrders()" style="margin-bottom:8px">รีเฟรช</button>
     <div id="orders"></div>
-    <button class="wide ghost" onclick="logout()" style="margin-top:16px">ออกจากระบบ</button>
+    <button class="full-btn" style="background:#333;margin-top:16px" onclick="logout()">ออกจากระบบ</button>
   </div>
 </section>
 </main>
 
+<!-- Bottom Tabs -->
 <nav id="tabs">
-  <button id="tabHome" class="on" onclick="go('shop')">
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v11h5v-6h4v6h5V10"/></svg>
-    <span>หน้าแรก</span>
-  </button>
-  <button onclick="go('shop');$('allTitle').scrollIntoView()">
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>
-    <span>หมวดหมู่</span>
-  </button>
-  <button class="line" onclick="openLine()"><i></i><span>แชท LINE</span></button>
-  <button id="tabPromo" onclick="go('promo')">
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01"/></svg>
-    <span>โปรโมชั่น</span>
-  </button>
-  <button id="tabCart" onclick="go('cart')">
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h3l2 11h10l3-8H7M9 20h.01M17 20h.01"/></svg>
-    <b id="count">0</b><span>ตะกร้า</span>
+  <button id="tabHome" class="on" onclick="go('shop')"><span class="ico">🏠</span>หน้าหลัก</button>
+  <button onclick="go('shop');$('allTitle')?.scrollIntoView()"><span class="ico">🛍️</span>สินค้า</button>
+  <button onclick="openLine()"><span class="ico">💬</span>LINE</button>
+  <button id="tabPromo" onclick="go('promo')"><span class="ico">🔥</span>โปร</button>
+  <button id="tabCart" onclick="go('cart')" style="position:relative">
+    <span class="ico">🛒</span>ตะกร้า
+    <span id="count" class="badge-count" style="display:none">0</span>
   </button>
 </nav>
 
 <div id="msg" hidden></div>
 <div id="zoom" onclick="zoom(false)" hidden>
-  <img id="zoomImg" alt="รูปขยาย">
-  <span style="color:#aaa;margin-top:10px">แตะเพื่อปิด</span>
+  <img id="zoomImg" alt="ขยาย">
+  <span style="color:#aaa;margin-top:10px;font-size:13px">แตะเพื่อปิด</span>
 </div>
 
 <script>
@@ -469,139 +551,130 @@ const safe = s => String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const baht = n => "฿"+Number(n).toLocaleString("th-TH");
 const opts = x => Array.isArray(x.options)?x.options:[];
 const sold = x => !(x.shop_stock>0);
-const soldTag = x => sold(x)?'<b class="sold">SOLD</b>':"";
 const left = () => Math.max(0,(cur.shop_stock||0)-cart.filter(c=>c.id===cur.id).reduce((s,c)=>s+c.qty,0));
 const find = id => items.find(x=>String(x.id)===String(id));
 let items=[], cart=[], cur, chosen, qty;
 try{cart=JSON.parse(localStorage.getItem("kintomkun_cart"))||[]}catch(e){}
 
-function toast(m){$("msg").textContent=m;$("msg").hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$("msg").hidden=true,3000)}
+function toast(m){$("msg").textContent=m;$("msg").hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$("msg").hidden=true,2800)}
 function show(v){
-  $("tabPromo").classList.toggle("on",v==="promo");
-  if(v==="promo")drawPromo();
   $("tabHome").classList.toggle("on",v==="shop");
+  $("tabPromo").classList.toggle("on",v==="promo");
   $("tabCart").classList.toggle("on",v==="cart");
   if(v!=="shop")$("search").hidden=true;
-  ["shop","detail","cart","admin","promo","done"].forEach(i=>$(i).hidden=i!==v);
+  ["shop","detail","cart","admin","promo","done"].forEach(i=>{if($(i))$(i).hidden=i!==v});
   if(v==="cart"){drawCart();showMap()}
+  if(v==="promo")drawPromo();
   scrollTo(0,0);
 }
 const LINE_URL="https://lin.ee/WuhtjZ6";
 function openLine(){LINE_URL?location.href=LINE_URL:toast("ร้านยังไม่ได้ใส่ลิงก์ LINE")}
 function openSearch(){show("shop");$("search").hidden=false;$("search").focus()}
-function slideTo(i){const b=$("slides"),c=b.children[i];if(c)b.scrollTo({left:c.offsetLeft-b.firstElementChild.offsetLeft,behavior:"smooth"})}
-function current(){const b=$("slides"),w=b.firstElementChild;return w?Math.round(b.scrollLeft/(w.offsetWidth+10)):0}
-$("slides").onscroll=()=>[...$("dots").children].forEach((d,i)=>d.classList.toggle("on",i===current()));
-setInterval(()=>{const n=$("slides").children.length;if(n>1&&!$("shop").hidden)slideTo((current()+1)%n)},4500);
+function drawer(on){
+  $("drawer").classList.toggle("open",on);
+  $("shade").classList.toggle("show",on);
+}
 
-const CATS=[["สินค้าทั้งหมด","","All",""],["น้ำกระท่อม","กระท่อม","Kratom",""],["เครื่องดื่ม","น้ำ","Drinks",""]];
+const CATS=[["สินค้าทั้งหมด",""],["น้ำกระท่อม","กระท่อม"],["เครื่องดื่ม","น้ำ"]];
 function drawCats(){
-  const img=(k,f)=>{const src=f||items.find(x=>x.image_url&&x.name.includes(k))?.image_url;return src?`<img src="${safe(src)}" alt="">`:"<em></em>"};
-  $("cats").innerHTML=CATS.map(([n,k,,f],i)=>`<button class="cat ${i?"":"main"}" onclick="find2(CATS[${i}][1])">${img(k,f)}<span>${n}</span><b>›</b></button>`).join("");
-  $("cgrid").innerHTML=CATS.map(([n,k,d,f],i)=>`<button class="${i?"":"main"}" onclick="find2(CATS[${i}][1])">${img(k,f)}<span>${n}</span><small>${d}</small></button>`).join("");
+  $("catScroll").innerHTML=CATS.map(([n,k],i)=>`<button class="cat-chip ${i===0?"on":""}" onclick="filterCat(this,'${k}')">${n}</button>`).join("");
 }
-function find2(q){drawer(false);openSearch();$("search").value=q;$("search").hidden=!q;render();$("allTitle").scrollIntoView()}
+function filterCat(btn,q){
+  document.querySelectorAll(".cat-chip").forEach(c=>c.classList.remove("on"));
+  btn.classList.add("on");
+  $("search").value=q;$("search").hidden=true;render();
+  $("allTitle").scrollIntoView({behavior:"smooth"});
+}
 
-const PROMO={title:"ประจำร้าน",text:"ติดตามข้อเสนอของร้านได้ที่หน้านี้",badge:"",chips:[],end:""};
+const PROMO={title:"โปรโมชั่นประจำร้าน",text:"ติดตามข้อเสนอพิเศษได้ที่นี่ สินค้าคุณภาพ ส่งทั่วประเทศ",chips:[]};
 function drawPromo(){
-  $("fan").innerHTML=items.filter(x=>x.image_url).slice(-3).map(x=>`<img src="${safe(x.image_url)}" alt="${safe(x.name)}" onclick="openItem('${safe(x.id)}')">`).join("");
-  $("pBadge").textContent=PROMO.badge;$("pBadge").hidden=!PROMO.badge;
-  $("pMonth").textContent="PROMOTION · "+new Date().toLocaleDateString("th-TH",{month:"long",year:"numeric"});
-  $("pTitle").textContent=PROMO.title;$("pText").textContent=PROMO.text;
-  const chips=items.length?["สินค้าเริ่ม "+baht(Math.min(...items.map(x=>x.price))),...PROMO.chips]:PROMO.chips;
-  $("pChips").innerHTML=chips.map(c=>`<span>${safe(c)}</span>`).join("");
-  tick();
+  $("pTitle").textContent=PROMO.title;
+  $("pText").textContent=PROMO.text;
+  const chips=items.length?["เริ่มต้น "+baht(Math.min(...items.map(x=>x.price))),...PROMO.chips]:PROMO.chips;
+  $("pChips").innerHTML=chips.map(c=>`<span style="border:1px solid #3a2a2a;border-radius:8px;padding:6px 12px;font-size:13px;background:#1a1212">${safe(c)}</span>`).join("");
 }
-function tick(){
-  let t=PROMO.end?Math.max(0,Math.floor((new Date(PROMO.end)-Date.now())/1000)):null;
-  const v=t===null?["--","--","--","--"]:[t/86400,t/3600%24,t/60%60,t%60].map(n=>String(Math.floor(n)).padStart(2,"0"));
-  $("pCount").innerHTML=["วัน","ชม.","นาที","วิ"].map((l,i)=>`<div><b>${v[i]}</b>${l}</div>`).join("");
-}
-setInterval(()=>{if(!$("promo").hidden)tick()},1000);
 
-function drawer(on){$("drawer").classList.toggle("open",on);$("shade").hidden=!on}
 function go(v){drawer(false);show(v)}
-function save(){try{localStorage.setItem("kintomkun_cart",JSON.stringify(cart))}catch(e){}$("count").textContent=$("count2").textContent=cart.reduce((s,x)=>s+x.qty,0)}
+function save(){
+  try{localStorage.setItem("kintomkun_cart",JSON.stringify(cart))}catch(e){}
+  const n=cart.reduce((s,x)=>s+x.qty,0);
+  $("count").textContent=$("count2").textContent=n;
+  $("count").style.display=$("count2").style.display=n?"inline":"none";
+}
 
 async function load(){
   const {data,error}=await db.from("products").select("*").eq("is_active",true).order("created_at");
-  if(error){$("status").textContent="โหลดสินค้าไม่สำเร็จ: "+error.message;return}
+  if(error){$("status").textContent="โหลดไม่สำเร็จ: "+error.message;return}
   items=data;cart=cart.filter(c=>find(c.id));save();
   $("status").textContent=items.length?"":"ยังไม่มีสินค้า";
-
-  // Stats
   $("statItems").textContent=items.length;
-  $("statStock").textContent=items.reduce((s,x)=>s+(x.shop_stock||0),0).toLocaleString("th-TH");
-
-  const withPic=items.filter(x=>x.image_url).reverse();
-  const banner=(x,c)=>`<div class="${c}" onclick="openItem('${safe(x.id)}')"><img src="${safe(x.image_url)}" alt=""><span>${safe(x.name)} · ${baht(x.price)}</span></div>`;
-  $("slides").innerHTML=withPic.slice(0,4).map(x=>banner(x,"slide")).join("");
-  $("dots").innerHTML=withPic.slice(0,4).map((x,i)=>`<button aria-label="ภาพที่ ${i+1}" class="${i?"":"on"}" onclick="slideTo(${i})"></button>`).join("");
-  $("strip").innerHTML=items.slice(-6).reverse().map(x=>cardHTML(x,true)).join("");
+  const totalStock=items.reduce((s,x)=>s+(x.shop_stock||0),0);
+  $("statStock").textContent=totalStock.toLocaleString("th-TH");
+  $("statSold").textContent=items.filter(x=>x.shop_stock>0).length;
   render();drawAdmin();drawCats();
 }
 
-function cardHTML(x,isNew=false){
-  const low = x.shop_stock>0 && x.shop_stock<=5;
-  return `<div class="card ${sold(x)?"soldout":""}" onclick="openItem('${safe(x.id)}')">
-    ${isNew?'<i class="badge-sale">ใหม่</i>':''}
-    ${pic(x,"pic")}
+function cardHTML(x){
+  const low=x.shop_stock>0&&x.shop_stock<=5;
+  return `<div class="prod-card ${sold(x)?"soldout":""}" onclick="openItem('${safe(x.id)}')">
+    <div class="img-wrap">
+      ${x.image_url?`<img src="${safe(x.image_url)}" alt="">`:`<div style="width:100%;height:100%;background:#1a1212"></div>`}
+      ${!sold(x)&&x.shop_stock<=5?`<span class="badge">เหลือ ${x.shop_stock}</span>`:""}
+    </div>
     <div class="body">
       <div class="name">${safe(x.name)}</div>
       <div class="price">${baht(x.price)}</div>
-      ${sold(x)?soldTag(x):`<div class="stock ${low?"low":""}">คงเหลือ ${x.shop_stock} ชิ้น</div>`}
+      ${sold(x)?`<div class="stock" style="color:#ff555b">หมดแล้ว</div>`:`<div class="stock ${low?"low":""}">คงเหลือ ${x.shop_stock} ชิ้น</div>`}
       <span class="cta">${sold(x)?"หมดแล้ว":"เลือกซื้อ"}</span>
     </div>
   </div>`;
 }
 
-const pic=(x,c)=>x.image_url?`<img class="${c}" src="${safe(x.image_url)}" alt="${safe(x.name)}">`:`<div class="${c}"></div>`;
-
 function render(){
   const q=$("search").value.toLowerCase();
-  $("products").innerHTML=items.filter(x=>x.name.toLowerCase().includes(q)).map(x=>cardHTML(x)).join("");
+  $("products").innerHTML=items.filter(x=>x.name.toLowerCase().includes(q)).map(cardHTML).join("")||`<p style="grid-column:1/-1;text-align:center;color:#888;padding:30px">ไม่พบสินค้า</p>`;
 }
 
-function openItem(id){cur=find(id);chosen=null;qty=0;drawItem();show("detail")}
+function openItem(id){cur=find(id);chosen=null;qty=1;drawItem();show("detail")}
 function drawItem(){
-  const img=cur.image_url?`<button class="hero" onclick="zoom(true)" aria-label="ขยายรูป"><img src="${safe(cur.image_url)}" alt="${safe(cur.name)}"></button>`:'<div class="big"></div>';
-  const low = cur.shop_stock>0 && cur.shop_stock<=5;
-  $("detail").innerHTML=`${img}
-    <p class="crumb"><button onclick="show('shop')">หน้าหลัก</button> / สินค้า</p>
-    <h2 style="font-size:22px;margin:8px 0">${safe(cur.name)}</h2>
-    <div class="buy">
-      <span class="price">${baht(cur.price)}</span>
-      <span class="step">
-        <button onclick="qty=Math.max(0,qty-1);drawItem()" aria-label="ลด">−</button>
-        <b style="font-size:18px">${qty}</b>
-        <button onclick="qty=Math.min(qty+1,left());drawItem()" aria-label="เพิ่ม">+</button>
-      </span>
+  const low=cur.shop_stock>0&&cur.shop_stock<=5;
+  $("detail").innerHTML=`
+    <button class="back-btn" onclick="go('shop')">← กลับ</button>
+    ${cur.image_url?`<img class="detail-img" src="${safe(cur.image_url)}" onclick="zoom(true)" alt="">`:`<div class="detail-img"></div>`}
+    <h2 style="margin-top:12px">${safe(cur.name)}</h2>
+    <div class="detail-price">${baht(cur.price)}</div>
+    ${sold(cur)?`<p style="color:#ff555b;font-weight:600">สินค้าหมด</p>`:`<p class="stock ${low?"low":""}">คงเหลือ ${cur.shop_stock} ชิ้น</p>`}
+    <div class="qty-row">
+      <button onclick="qty=Math.max(1,qty-1);drawItem()">−</button>
+      <b>${qty}</b>
+      <button onclick="qty=Math.min(qty+1,left());drawItem()">+</button>
     </div>
-    ${opts(cur).length?"<p style='margin:8px 0 4px'>ตัวเลือก</p>":""}
-    ${opts(cur).map((o,i)=>`<button class="${chosen===o?"":"ghost"}" style="margin:2px 4px 2px 0" onclick="chosen=opts(cur)[${i}];drawItem()">${safe(o)}</button>`).join("")}
-    ${sold(cur)?soldTag(cur):`<p class="stock ${low?"low":""}" style="margin:8px 0">คงเหลือ ${cur.shop_stock} ชิ้น</p>`}
-    <button class="wide" onclick="addToCart()" ${sold(cur)?"disabled":""}>เพิ่มลงตะกร้า${qty?" · "+baht(cur.price*qty):""}</button>
-    <h3 class="sec">รายละเอียดสินค้า</h3>
-    <p class="desc">${safe(cur.description||"ยังไม่มีรายละเอียด")}</p>`;
+    ${opts(cur).length?`<p style="margin:8px 0 4px;font-size:13px">ตัวเลือก</p>`:""}
+    ${opts(cur).map((o,i)=>`<button class="opt-btn ${chosen===o?"on":""}" onclick="chosen=opts(cur)[${i}];drawItem()">${safe(o)}</button>`).join("")}
+    <button class="full-btn" onclick="addToCart()" ${sold(cur)?"disabled":""}>เพิ่มลงตะกร้า · ${baht(cur.price*qty)}</button>
+    <h3 style="margin:20px 0 8px;font-size:15px">รายละเอียด</h3>
+    <p style="color:#bbb;font-size:14px;white-space:pre-line">${safe(cur.description||"ยังไม่มีรายละเอียด")}</p>`;
 }
 function zoom(on){$("zoom").hidden=!on;if(on)$("zoomImg").src=cur.image_url}
 function addToCart(){
-  if(!qty)return toast("กด + เพื่อเลือกจำนวน");
   if(opts(cur).length&&!chosen)return toast("กรุณาเลือกตัวเลือกก่อน");
   const key=cur.id+"|"+(chosen||""),f=cart.find(x=>x.key===key);
   if(f)f.qty+=qty;else cart.push({key,id:cur.id,option:chosen,qty});
-  save();show("shop");toast("เพิ่มลงตะกร้าแล้ว");
+  save();go("shop");toast("เพิ่มลงตะกร้าแล้ว");
 }
 
-const sum=()=>cart.reduce((s,c)=>s+find(c.id).price*c.qty,0);
-const label=c=>find(c.id).name+(c.option?" · "+c.option:"");
+const sum=()=>cart.reduce((s,c)=>s+(find(c.id)?.price||0)*c.qty,0);
+const label=c=>(find(c.id)?.name||"")+(c.option?" · "+c.option:"");
 function drawCart(){
-  if(!items.length)return;
   cart=cart.filter(c=>find(c.id));
-  $("lines").innerHTML=cart.map((c,i)=>`<div class="row">
-    <span>${safe(label(c))}<br><b style="color:#ffc94a">${baht(find(c.id).price*c.qty)}</b></span>
-    <span><button onclick="change(${i},-1)" style="padding:6px 12px">−</button> ${c.qty} <button onclick="change(${i},1)" style="padding:6px 12px">+</button></span>
-  </div>`).join("")||"<p style='color:#aaa;padding:20px 0'>ยังไม่มีสินค้าในตะกร้า</p>";
+  $("lines").innerHTML=cart.map((c,i)=>`<div class="cart-row">
+    <span>${safe(label(c))}<br><b style="color:var(--gold)">${baht(find(c.id).price*c.qty)}</b></span>
+    <span>
+      <button onclick="change(${i},-1)" style="padding:6px 12px;background:#1e1616;border:1px solid #332222;border-radius:8px;color:#fff">−</button>
+      ${c.qty}
+      <button onclick="change(${i},1)" style="padding:6px 12px;background:#1e1616;border:1px solid #332222;border-radius:8px;color:#fff">+</button>
+    </span>
+  </div>`).join("")||`<p style="color:#888;padding:20px 0;text-align:center">ยังไม่มีสินค้าในตะกร้า</p>`;
   $("total").textContent="รวม "+baht(sum());
   $("qrTotal").textContent="ยอดที่ต้องโอน "+baht(sum());
 }
@@ -616,8 +689,12 @@ const QR_IMAGE="qr.jpg";
 let map,pin,pos,sending=false;
 const liffReady=LIFF_ID?liff.init({liffId:LIFF_ID}).then(()=>{
   if(liff.isLoggedIn()){
-    $("account").textContent=(liff.getDecodedIDToken()?.name||"บัญชี LINE").slice(0,10);
-    $("who").textContent="สั่งในชื่อ LINE: "+(liff.getDecodedIDToken()?.name||"");
+    const name=(liff.getDecodedIDToken()?.name||"บัญชี LINE").slice(0,12);
+    $("account")&&($("account").textContent=name);
+    $("drawerUser").textContent=name;
+    $("drawerLoginBtn").textContent="ออกจากระบบ";
+    $("authLoginBtn").textContent=name;
+    $("who").textContent="สั่งในชื่อ LINE: "+name;
     if(location.hash==="#cart"||sessionStorage.getItem("toCart")){
       sessionStorage.removeItem("toCart");load().then(()=>show("cart"));
     }
@@ -636,7 +713,7 @@ function showMap(){
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap"}).addTo(map);
     map.on("click",e=>setPin(e.latlng.lat,e.latlng.lng));
   }
-  setTimeout(()=>map.invalidateSize(),50);
+  setTimeout(()=>map.invalidateSize(),80);
 }
 function setPin(lat,lng){pos={lat,lng};if(pin)pin.setLatLng(pos);else pin=L.marker(pos).addTo(map)}
 function locate(){navigator.geolocation.getCurrentPosition(p=>{setPin(p.coords.latitude,p.coords.longitude);map.setView(pos,17)},()=>toast("เปิดตำแหน่งไม่ได้ กรุณาแตะแผนที่เอง"),{enableHighAccuracy:true})}
@@ -651,7 +728,7 @@ document.querySelectorAll("[name=pay]").forEach(r=>r.onchange=()=>{$("qrBox").hi
 async function sendOrder(){
   if(!(await liffReady))return toast("ระบบ LINE Login ยังไม่พร้อม");
   if(!liff.isLoggedIn()){sessionStorage.setItem("toCart","1");return liff.login({redirectUri:location.href.split("#")[0]})}
-  if(!liff.getIDToken())return $("who").textContent="เข้าสู่ระบบไม่สำเร็จ: ไม่มี ID token (เปิด scope openid ใน LIFF แล้วล็อกอินใหม่)";
+  if(!liff.getIDToken())return $("who").textContent="เข้าสู่ระบบไม่สำเร็จ";
   const phone=$("phone").value.replace(/\D/g,"");
   if(!cart.length||!/^0\d{8,9}$/.test(phone)||!pos)return toast("เลือกสินค้า ใส่เบอร์โทร และปักหมุดก่อน");
   if(!$("agree").checked)return toast("กรุณาติ๊กยืนยันก่อนสั่งซื้อ");
@@ -659,40 +736,35 @@ async function sendOrder(){
   if(pay==="qr"&&!file)return toast("กรุณาสแกนจ่ายและแนบสลิปก่อน");
   if(sending)return;sending=true;
   let slip;
-  if(pay==="qr"){try{slip=await shrink(file)}catch(e){sending=false;return toast("เปิดรูปสลิปไม่ได้ กรุณาเลือกใหม่")}}
+  if(pay==="qr"){try{slip=await shrink(file)}catch(e){sending=false;return toast("เปิดรูปสลิปไม่ได้")}}
   const {data,error}=await db.functions.invoke("line-order",{body:{idToken:liff.getIDToken(),phone,note:$("note").value.trim(),pay,slip,...pos,items:cart.map(c=>({id:c.id,option:c.option,qty:c.qty}))}});
   sending=false;
   if(error){
     const res=await error.context?.json?.().catch(()=>null),code=res?.error;
-    if(code==="login"){$("who").textContent="เข้าสู่ระบบไม่ผ่าน: "+(res.reason||"ไม่ทราบสาเหตุ");liff.logout();return toast("กรุณากดสั่งซื้ออีกครั้งเพื่อเข้าสู่ระบบ")}
-    if(code==="friend"){toast("กรุณาเพิ่มเพื่อนร้านก่อน แล้วกดสั่งอีกครั้ง");return setTimeout(openLine,1500)}
-    if(code==="stock"){load();return toast("สินค้าบางรายการหมดหรือเหลือไม่พอ กรุณาปรับตะกร้า")}
+    if(code==="login"){liff.logout();return toast("กรุณากดสั่งซื้ออีกครั้ง")}
+    if(code==="friend"){toast("กรุณาเพิ่มเพื่อนร้านก่อน");return setTimeout(openLine,1500)}
+    if(code==="stock"){load();return toast("สินค้าบางรายการหมด กรุณาปรับตะกร้า")}
     return toast("สั่งซื้อไม่สำเร็จ กรุณาติดต่อร้านทาง LINE");
   }
   cart=[];save();drawCart();$("slip").value="";load();
-  $("done").innerHTML=`<div style="text-align:center;padding:30px 10px">
-    <h2 style="font-size:24px;margin-bottom:12px">✅ สั่งซื้อสำเร็จ</h2>
-    <p>ออเดอร์ ${safe(data.number)}<br>ยอดชำระ <b style="color:#ffc94a">${baht(data.total)}</b></p>
-    <p style="margin:10px 0;color:#ccc">${pay==="qr"?"ได้รับสลิปแล้ว ร้านจะตรวจยอดก่อนจัดส่ง":"ชำระเงินปลายทางเมื่อรับสินค้า"}</p>
-    ${data.notified?"":"<p style='color:#ff6b70'>ระบบแจ้งร้านขัดข้อง กรุณาติดต่อร้านทาง LINE</p>"}
-    <button class="wide" onclick="show('shop')">กลับหน้าร้าน</button>
+  $("done").innerHTML=`<div style="text-align:center;padding:20px 0">
+    <h2 style="font-size:22px;margin-bottom:12px">✅ สั่งซื้อสำเร็จ</h2>
+    <p>ออเดอร์ ${safe(data.number)}<br>ยอดชำระ <b style="color:var(--gold)">${baht(data.total)}</b></p>
+    <p style="margin:10px 0;color:#aaa">${pay==="qr"?"ได้รับสลิปแล้ว ร้านจะตรวจยอดก่อนจัดส่ง":"ชำระเงินปลายทางเมื่อรับสินค้า"}</p>
+    ${data.notified?"":"<p style='color:#ff6b70'>ระบบแจ้งร้านขัดข้อง กรุณาติดต่อ LINE</p>"}
+    <button class="full-btn" onclick="go('shop')">กลับหน้าร้าน</button>
   </div>`;
   show("done");
 }
 
 async function drawOrders(){
   const {data,error}=await db.from("shop_orders").select("*").order("created_at",{ascending:false}).limit(30);
-  if(error)return $("orders").textContent="โหลดออเดอร์ไม่สำเร็จ: "+error.message;
-  $("orders").innerHTML=data.map(o=>`<div class="row"><span class="desc" style="font-size:13px;white-space:pre-line">${new Date(o.created_at).toLocaleString("th-TH")}
+  if(error)return $("orders").textContent="โหลดไม่สำเร็จ";
+  $("orders").innerHTML=data.map(o=>`<div class="admin-row"><span style="white-space:pre-line;font-size:12px">${new Date(o.created_at).toLocaleString("th-TH")}
 #${String(o.id).padStart(7,"0")} · ${({new:"ใหม่",accepted:"รับแล้ว",cancelled:"ยกเลิก"})[o.status]||""}
-${safe(o.detail)}
-รวม ${baht(o.total)}
-${safe(o.customer)} · ${safe(o.phone)}
-${safe(o.address)}
-หมายเหตุ: ${safe(o.note||"-")}
-ชำระ: ${o.pay==="qr"?"สแกน QR":"ปลายทาง"}</span></div>`).join("")||"<p style='color:#aaa'>ยังไม่มีออเดอร์</p>";
+${safe(o.detail)} · ${baht(o.total)}
+${safe(o.customer)} · ${safe(o.phone)}</span></div>`).join("")||"<p style='color:#888'>ยังไม่มีออเดอร์</p>";
 }
-
 async function login(){
   const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
   if(error)return toast("เข้าสู่ระบบไม่สำเร็จ: "+error.message);
@@ -703,22 +775,22 @@ function session(on){$("login").hidden=on;$("manage").hidden=!on;if(on){drawAdmi
 let adminList=[],editId=null;
 async function drawAdmin(){
   const {data,error}=await db.from("products").select("*").order("created_at");
-  if(error)return toast("โหลดรายการหลังร้านไม่สำเร็จ");
+  if(error)return toast("โหลดรายการไม่สำเร็จ");
   adminList=data;
-  $("adminItems").innerHTML=data.map(x=>`<div class="row">
-    <span>${safe(x.name)} ${baht(x.price)}<br><small style="color:#aaa">สต๊อก ${x.shop_stock}${x.is_active?"":" · ปิดขายอยู่"}</small></span>
+  $("adminItems").innerHTML=data.map(x=>`<div class="admin-row">
+    <span>${safe(x.name)} ${baht(x.price)}<br><small style="color:#888">สต๊อก ${x.shop_stock}${x.is_active?"":" · ปิดขาย"}</small></span>
     <span style="display:flex;flex-wrap:wrap;gap:4px">
-      <button class="ghost" style="padding:6px 10px;font-size:12px" onclick="editProduct('${safe(x.id)}')">แก้ไข</button>
-      <button style="padding:6px 10px;font-size:12px" onclick="setActive('${safe(x.id)}',${!x.is_active})">${x.is_active?"ปิดขาย":"เปิดขาย"}</button>
-      <button style="padding:6px 10px;font-size:12px" onclick="restock('${safe(x.id)}')">เติมสต๊อก</button>
-      <button class="ghost" style="padding:6px 10px;font-size:12px" onclick="removeProduct('${safe(x.id)}')">ลบ</button>
+      <button class="btn-dark" onclick="editProduct('${safe(x.id)}')">แก้ไข</button>
+      <button class="btn-dark" onclick="setActive('${safe(x.id)}',${!x.is_active})">${x.is_active?"ปิด":"เปิด"}</button>
+      <button class="btn-dark" onclick="restock('${safe(x.id)}')">เติม</button>
+      <button class="btn-dark" onclick="removeProduct('${safe(x.id)}')">ลบ</button>
     </span>
   </div>`).join("");
 }
 function editProduct(id){
   const x=adminList.find(p=>String(p.id)===id);if(!x)return;
   editId=x.id;$("newName").value=x.name;$("newPrice").value=x.price;$("newDesc").value=x.description||"";$("newOptions").value=opts(x).join(",");$("newImage").value="";$("newStock").hidden=true;
-  $("addBtn").textContent="บันทึกการแก้ไข";$("cancelBtn").hidden=false;$("newName").scrollIntoView({block:"center"});
+  $("addBtn").textContent="บันทึกการแก้ไข";$("cancelBtn").hidden=false;
 }
 function resetForm(){
   editId=null;$("newStock").hidden=false;["newName","newPrice","newImage","newOptions","newDesc","newStock"].forEach(i=>$(i).value="");
@@ -750,7 +822,7 @@ async function addProduct(){
   $("addBtn").disabled=false;
 }
 async function restock(id){
-  const n=Number(prompt("เติมกี่ชิ้น (ใส่เลขติดลบเพื่อลด)"));
+  const n=Number(prompt("เติมกี่ชิ้น (ติดลบเพื่อลด)"));
   if(!Number.isInteger(n)||!n)return;
   const {error}=await db.rpc("shop_restock",{product_id:id,amount:n});
   if(error)return toast("ปรับสต๊อกไม่สำเร็จ: "+error.message);
@@ -759,12 +831,12 @@ async function restock(id){
 async function removeProduct(id){
   if(!confirm("ลบสินค้านี้ถาวร?"))return;
   const {data,error}=await db.from("products").delete().eq("id",id).select("id");
-  if(error||!data.length)return toast("ลบไม่ได้ สินค้าอาจมีประวัติในระบบ ให้กดปิดขายแทน");
+  if(error||!data.length)return toast("ลบไม่ได้ ให้กดปิดขายแทน");
   resetForm();await load();
 }
 async function setActive(id,on){
   const {data,error}=await db.from("products").update({is_active:on}).eq("id",id).select("id");
-  if(error||!data.length)return toast("เปลี่ยนสถานะไม่สำเร็จ ตรวจสิทธิ์แอดมิน");
+  if(error||!data.length)return toast("เปลี่ยนสถานะไม่สำเร็จ");
   await load();
 }
 function ageOk(){try{localStorage.setItem("kintomkun_age","1")}catch(e){}$("age").hidden=true}
