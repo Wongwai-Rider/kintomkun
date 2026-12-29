@@ -793,12 +793,19 @@ async function drawOrders(){
     const ship = Number(o.shipping_fee)||0;
     const goods = Number(o.total)||0;
     const grand = goods + ship;
-    const lat = o.lat ?? o.latitude;
-    const lng = o.lng ?? o.longitude;
-    const hasPin = lat!=null && lng!=null && !isNaN(lat) && !isNaN(lng);
+    let lat = o.lat ?? o.latitude;
+    let lng = o.lng ?? o.longitude;
+    // ออเดอร์เก่าเก็บพิกัดใน address เป็นลิงก์ maps
+    if((lat==null||lng==null) && o.address){
+      const m = String(o.address).match(/[?&]q=(-?\d+\.?\d*),(-?\d+\.?\d*)/) ||
+                String(o.address).match(/@(-?\d+\.?\d*),(-?\d+\.?\d*)/);
+      if(m){ lat=parseFloat(m[1]); lng=parseFloat(m[2]); }
+    }
+    const hasPin = lat!=null && lng!=null && !isNaN(Number(lat)) && !isNaN(Number(lng));
     const mapUrl = hasPin
       ? `https://www.google.com/maps?q=${lat},${lng}`
-      : (o.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address)}` : null);
+      : (o.address && String(o.address).startsWith("http") ? o.address
+        : o.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address)}` : null);
 
     const head = `${new Date(o.created_at).toLocaleString("th-TH")} · #${String(o.id).padStart(7,"0")} · ${baht(grand)} · ${statusLabel}`;
 
