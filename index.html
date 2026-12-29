@@ -5,7 +5,144 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>KINTOMKUN | กินต้มกัน</title>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+/* ===== Loyalty ===== */
+let loyaltyCache = { points: 0, stamps: 0 };
+
+async function getLineUserId(){
+  if(!(await liffReady) || !liff.isLoggedIn()) return null;
+  return liff.getDecodedIDToken()?.sub || null;
+}
+
+async function loadLoyaltyUI(){
+  const uid = await getLineUserId();
+  if(!uid){
+    if($("pointsBalance")) $("pointsBalance").textContent = "—";
+    if($("stampsBalance")) $("stampsBalance").textContent = "—";
+    if($("stampRewardsList")) $("stampRewardsList").innerHTML = '<p style="color:#888;padding:12px 0;text-align:center">เข้าสู่ระบบ LINE เพื่อดูแต้มและแลกรางวัล</p>';
+    return;
+  }
+  const { data } = await db.functions.invoke("line-order", { body: { action: "get_loyalty", line_user_id: uid } });
+  const points = data?.points ?? 0;
+  const stamps = data?.stamps ?? 0;
+  loyaltyCache = { points, stamps };
+  if($("pointsBalance")) $("pointsBalance").textContent = points;
+  if($("stampsBalance")) $("stampsBalance").textContent = stamps;
+  // progress bar — ใช้รางวัลที่ต้องการแต้มน้อยสุดเป็นเป้า
+  const { data: rewards } = await db.from("stamp_rewards").select("*").eq("is_active", true).order("stamps_required");
+  const list = rewards || [];
+  const minNeed = list.length ? Math.min(...list.map(r=>r.stamps_required||10)) : 10;
+  const pct = Math.min(100, Math.round((stamps / minNeed) * 100));
+  if($("stampsBar")) $("stampsBar").style.width = pct + "%";
+  if($("stampsHint")) $("stampsHint").textContent = stamps + " / " + minNeed + " แต้ม (รางวัลใกล้สุด)";
+  if($("stampRewardsList")){
+    if(!list.length) $("stampRewardsList").innerHTML = '<p style="color:#888;padding:12px 0;text-align:center">ยังไม่มีรางวัล</p>';
+    else $("stampRewardsList").innerHTML = list.map(r=>{
+      const need = r.stamps_required||10;
+      const can = stamps >= need;
+      return `<div class="admin-section" style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+          <div>
+            <b style="color:#ffc94a">${safe(r.name)}</b>
+            <div style="font-size:12px;color:#aaa;margin-top:4px">${safe(r.description||"")}</div>
+            <div style="font-size:13px;margin-top:6px;color:#ddd">ใช้ ${need} แต้ม</div>
+          </div>
+          <button class="btn-dark" style="background:${can?"#e31c28":"#333"};color:#fff;white-space:nowrap;opacity:${can?1:0.5}"
+            ${can?"":"disabled"} onclick="redeemStamp(${r.id},${need})">${can?"แลกเลย":"แต้มไม่พอ"}</button>
+        </div>
+      </div>`;
+    }).join("");
+  }
+  // cart box
+  if($("cartPointsHave")) $("cartPointsHave").textContent = points;
+  if($("pointsBox")) $("pointsBox").hidden = false;
+  updateCartPointsUI();
+}
+
+function updateCartPointsUI(){
+  const sub = sum();
+  const have = loyaltyCache.points || 0;
+  let use = Math.max(0, Math.floor(Number($("usePoints")?.value)||0));
+  use = Math.min(use, have, sub);
+  if($("usePoints") && Number($("usePoints").value) !== use && $("usePoints").value !== "") {
+    // don't force while typing empty
+  }
+  const net = Math.max(0, sub - use);
+  if($("pointsDiscountShow")) $("pointsDiscountShow").textContent = baht(use);
+  if($("netTotal")) $("netTotal").textContent = baht(net);
+  if($("total")) $("total").textContent = "รวม "+baht(sub) + (use?` · ลดคะแนน ${baht(use)} · สุทธิ ${baht(net)}`:"");
+  if($("qrTotal")) $("qrTotal").textContent = "ยอดที่ต้องโอน "+baht(net);
+  if($("cartPointsHave")) $("cartPointsHave").textContent = have;
+  if($("pointsBox")) $("pointsBox").hidden = false;
+}
+
+function useMaxPoints(){
+  const sub = sum();
+  const have = loyaltyCache.points || 0;
+  if($("usePoints")) $("usePoints").value = Math.min(have, sub);
+  updateCartPointsUI();
+}
+
+async function redeemStamp(rewardId, need){
+  const uid = await getLineUserId();
+  if(!uid) return toast("เข้าสู่ระบบ LINE ก่อน");
+  if(!confirm("ใช้ "+need+" แต้ม แลกรางวัลนี้?")) return;
+  const { data, error } = await db.functions.invoke("line-order", {
+    body: { action: "redeem_stamps", line_user_id: uid, reward_id: rewardId }
+  });
+  if(error) return toast("แลกไม่สำเร็จ: "+(error.message||""));
+  if(data?.error==="stamps") return toast("แต้มไม่พอ");
+  if(data?.error) return toast("แลกไม่สำเร็จ");
+  toast("แลกสำเร็จ: "+(data.reward||"รางวัล"));
+  await loadLoyaltyUI();
+}
+
+async function saveLoyaltySettings(){
+  const rate = Math.max(1, parseInt($("setPointsRate")?.value)||100);
+  const { error } = await db.from("shop_settings").upsert({ key: "points_rate_baht", value: rate, updated_at: new Date().toISOString() });
+  if(error) return toast("บันทึกไม่สำเร็จ: "+error.message);
+  toast("บันทึกอัตราคะแนนแล้ว (ทุก "+rate+" บาท = 1 คะแนน)");
+}
+
+async function addReward(){
+  const name = ($("rewardName")?.value||"").trim();
+  const description = ($("rewardDesc")?.value||"").trim();
+  const stamps_required = Math.max(1, parseInt($("rewardStamps")?.value)||10);
+  if(!name) return toast("ใส่ชื่อรางวัลก่อน");
+  const { error } = await db.from("stamp_rewards").insert({ name, description, stamps_required, is_active: true });
+  if(error) return toast("เพิ่มรางวัลไม่สำเร็จ: "+error.message);
+  $("rewardName").value=""; $("rewardDesc").value=""; $("rewardStamps").value="10";
+  toast("เพิ่มรางวัลแล้ว");
+  drawAdminRewards();
+}
+
+async function drawAdminRewards(){
+  const box = $("adminRewards");
+  if(!box) return;
+  const { data, error } = await db.from("stamp_rewards").select("*").order("sort_order").order("id");
+  if(error) return box.textContent = "โหลดไม่สำเร็จ";
+  const list = data||[];
+  if(!list.length) return box.innerHTML = '<p style="color:#888;font-size:13px">ยังไม่มีรางวัล</p>';
+  box.innerHTML = list.map(r=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #2a1a1a">
+      <div>
+        <b>${safe(r.name)}</b>
+        <div style="font-size:12px;color:#aaa">${r.stamps_required} แต้ม · ${r.is_active?"เปิด":"ปิด"}</div>
+      </div>
+      <button class="btn-dark" onclick="toggleReward(${r.id},${r.is_active?0:1})">${r.is_active?"ปิด":"เปิด"}</button>
+    </div>`).join("");
+}
+
+async function toggleReward(id, on){
+  const { error } = await db.from("stamp_rewards").update({ is_active: !!on }).eq("id", id);
+  if(error) return toast("อัปเดตไม่สำเร็จ");
+  drawAdminRewards();
+}
+
+// โหลดคะแนนเมื่อเปิดตะกร้า
+const _showMap = typeof showMap === "function" ? showMap : null;
+
+</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -194,6 +331,8 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
     <button class="drawer-item" onclick="go('shop');$('allTitle')?.scrollIntoView();drawer(false)"><span class="ico">🛍️</span> สินค้าทั้งหมด <span class="chev">›</span></button>
     <button class="drawer-item" onclick="go('promo');drawer(false)"><span class="ico">🔥</span> โปรโมชั่น <span class="chev">›</span></button>
     <button class="drawer-item" onclick="go('cart');drawer(false)"><span class="ico">🛒</span> ตะกร้า <span class="chev">›</span></button>
+    <button class="drawer-item" onclick="go('points');drawer(false)"><span class="ico">⭐</span> บัตรสะสมคะแนน <span class="chev">›</span></button>
+    <button class="drawer-item" onclick="go('stamps');drawer(false)"><span class="ico">🎫</span> บัตรสะสมแต้ม <span class="chev">›</span></button>
     <button class="drawer-item" onclick="openLine()"><span class="ico">💬</span> ติดต่อ LINE <span class="chev">›</span></button>
     <button class="drawer-item" onclick="go('admin');drawer(false)"><span class="ico">🔐</span> ผู้จัดการร้าน <span class="chev">›</span></button>
   </div>
@@ -276,6 +415,22 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
   <h2>ตะกร้าสินค้า</h2>
   <div id="lines"></div>
   <div class="cart-total" id="total"></div>
+  <div id="pointsBox" class="admin-section" style="margin:10px 0;padding:12px" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <span style="font-size:13px;color:#aaa">⭐ คะแนนที่มี <b id="cartPointsHave" style="color:#ffc94a">0</b></span>
+      <span style="font-size:12px;color:#888">1 คะแนน = 1 บาท</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <input id="usePoints" type="number" min="0" value="0" placeholder="ใช้กี่คะแนน"
+        style="flex:1;padding:10px;border-radius:8px;border:1px solid #2a1a1a;background:#141010;color:#fff;font-size:14px"
+        oninput="updateCartPointsUI()">
+      <button type="button" class="btn-dark" onclick="useMaxPoints()" style="white-space:nowrap">ใช้ทั้งหมด</button>
+    </div>
+    <div style="margin-top:8px;font-size:13px;color:#ddd">
+      ลด <span id="pointsDiscountShow" style="color:#ff8a8e">฿0</span>
+      · ยอดสุทธิ <b id="netTotal" style="color:#ffc94a">฿0</b>
+    </div>
+  </div>
   <p id="who" style="color:#888;font-size:13px;margin-bottom:8px"></p>
   <input id="phone" type="tel" placeholder="เบอร์โทรศัพท์">
   <p style="font-size:13px;margin:10px 0 4px">แตะแผนที่เพื่อปักหมุดที่จัดส่ง</p>
@@ -297,6 +452,40 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
 </section>
 
 <section id="done" class="page" hidden></section>
+
+
+<!-- บัตรสะสมคะแนน -->
+<section id="points" class="page" hidden>
+  <button class="back-btn" onclick="go('shop')">← กลับ</button>
+  <h2>⭐ บัตรสะสมคะแนน</h2>
+  <div class="admin-section" style="text-align:center;padding:24px 16px">
+    <div style="font-size:13px;color:#aaa;margin-bottom:6px">คะแนนของคุณ</div>
+    <div id="pointsBalance" style="font-size:48px;font-weight:800;color:#e31c28;line-height:1.1">—</div>
+    <div style="font-size:13px;color:#ffc94a;margin-top:4px">1 คะแนน = ลดได้ 1 บาท</div>
+    <p style="font-size:12px;color:#888;margin-top:16px;line-height:1.6;text-align:left">
+      • ทุกยอดซื้อ 100 บาท = ได้ 1 คะแนน (เมื่อร้านรับออเดอร์)<br>
+      • ใช้คะแนนลดราคาได้ในหน้าตะกร้า<br>
+      • คะแนนจะถูกมอบเมื่อร้านกดรับออเดอร์
+    </p>
+    <button class="full-btn" style="margin-top:12px" onclick="go('cart')">ไปใช้คะแนนในตะกร้า</button>
+  </div>
+</section>
+
+<!-- บัตรสะสมแต้ม -->
+<section id="stamps" class="page" hidden>
+  <button class="back-btn" onclick="go('shop')">← กลับ</button>
+  <h2>🎫 บัตรสะสมแต้ม</h2>
+  <div class="admin-section" style="text-align:center;padding:20px 16px">
+    <div style="font-size:13px;color:#aaa;margin-bottom:6px">แต้มของคุณ</div>
+    <div id="stampsBalance" style="font-size:48px;font-weight:800;color:#ffc94a;line-height:1.1">—</div>
+    <div id="stampsProgress" style="margin-top:12px;height:10px;background:#1a1212;border-radius:6px;overflow:hidden">
+      <div id="stampsBar" style="height:100%;width:0%;background:linear-gradient(90deg,#e31c28,#ffc94a);border-radius:6px;transition:width .3s"></div>
+    </div>
+    <div id="stampsHint" style="font-size:12px;color:#888;margin-top:6px">สะสมครบเพื่อแลกรางวัล</div>
+  </div>
+  <h3 style="margin:8px 0 10px;font-size:15px;color:#ffc94a">รางวัลที่แลกได้</h3>
+  <div id="stampRewardsList"></div>
+</section>
 
 <section id="admin" class="page" hidden>
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
@@ -361,6 +550,8 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
         </div>
         <p style="font-size:11px;color:#888;margin:4px 0 8px">เช่น ชิ้นละ 40 บาท · ตั้ง 3 ชิ้น = 100 บาท</p>
         <label class="agree" style="margin-top:8px"><input id="newPromo" type="checkbox"> ตั้งเป็นสินค้าโปรโมชั่น</label>
+        <label class="agree"><input id="newEarnPoints" type="checkbox" checked> ซื้อแล้วได้คะแนน (ทุก 100 บาท = 1 คะแนน)</label>
+        <label class="agree"><input id="newEarnStamps" type="checkbox"> ซื้อแล้วได้แต้มสะสม (1 ชิ้น = 1 แต้ม)</label>
         <button class="full-btn" id="addBtn" onclick="addProduct()">เพิ่มสินค้า</button>
         <button class="full-btn" id="cancelBtn" onclick="resetForm()" hidden style="background:#333;margin-top:6px">ยกเลิกการแก้ไข</button>
       </div>
@@ -392,6 +583,21 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
         <div id="catEditList"></div>
         <button class="btn-dark" style="width:100%;margin-top:8px" onclick="addCatRow()">+ เพิ่มหมวด</button>
         <button class="full-btn" onclick="saveCategories()" style="margin-top:8px">บันทึกหมวดหมู่</button>
+      </div>
+      <div class="admin-section">
+        <h3>⭐ ตั้งค่าคะแนน</h3>
+        <label style="font-size:12px;color:#aaa">ทุกกี่บาท ได้ 1 คะแนน</label>
+        <input id="setPointsRate" type="number" min="1" value="100" placeholder="100">
+        <p style="font-size:11px;color:#888;margin:4px 0 8px">เช่น 100 = ทุก 100 บาท ได้ 1 คะแนน · 1 คะแนนลดได้ 1 บาท</p>
+        <button class="full-btn" onclick="saveLoyaltySettings()">บันทึกอัตราคะแนน</button>
+      </div>
+      <div class="admin-section">
+        <h3>🎫 รางวัลแลกแต้ม</h3>
+        <input id="rewardName" placeholder="ชื่อรางวัล เช่น น้ำกระท่อมฟรี 1 แก้ว">
+        <input id="rewardDesc" placeholder="รายละเอียด (ไม่บังคับ)">
+        <input id="rewardStamps" type="number" min="1" value="10" placeholder="จำนวนแต้มที่ต้องใช้">
+        <button class="full-btn" onclick="addReward()" style="margin-top:8px">+ เพิ่มรางวัล</button>
+        <div id="adminRewards" style="margin-top:12px"></div>
       </div>
     </div>
 
@@ -442,16 +648,17 @@ function show(v){
   $("tabPromo").classList.toggle("on",v==="promo");
   $("tabCart").classList.toggle("on",v==="cart");
   if(v!=="shop")$("search").hidden=true;
-  ["shop","detail","cart","admin","promo","done"].forEach(i=>{if($(i))$(i).hidden=i!==v});
+  ["shop","detail","cart","admin","promo","done","points","stamps"].forEach(i=>{if($(i))$(i).hidden=i!==v});
   // โชว์ bottom nav เฉพาะโหมดลูกค้า
   const tabs = $("tabs");
   if(tabs) tabs.style.display = (v==="admin" && !$("manage")?.hidden) ? "none" : "";
-  if(v==="cart"){drawCart();showMap()}
+  if(v==="cart"){drawCart();showMap();loadLoyaltyUI()}
   if(v==="promo")drawPromo();
   if(v==="admin"){
-    // ถ้ายังไม่ล็อกอิน โชว์ login; ถ้าล็อกอินแล้วโชว์แผงออเดอร์
     if(!$("manage")?.hidden) showAdminPanel("orders");
   }
+  if(v==="points") loadLoyaltyUI();
+  if(v==="stamps") loadLoyaltyUI();
   scrollTo(0,0);
 }
 const LINE_URL="https://lin.ee/WuhtjZ6";
@@ -732,8 +939,7 @@ function drawCart(){
       </span>
     </div>`;
   }).join("")||`<p style="color:#888;padding:20px 0;text-align:center">ยังไม่มีสินค้าในตะกร้า</p>`;
-  $("total").textContent="รวม "+baht(sum());
-  $("qrTotal").textContent="ยอดที่ต้องโอน "+baht(sum());
+  updateCartPointsUI();
 }
 function change(i,n){
   const c=cart[i],have=cart.filter(x=>x.id===c.id).reduce((s,x)=>s+x.qty,0);
@@ -793,7 +999,8 @@ async function sendOrder(){
   if(sending)return;sending=true;
   let slip;
   if(pay==="qr"){try{slip=await shrink(file)}catch(e){sending=false;return toast("เปิดรูปสลิปไม่ได้")}}
-  const {data,error}=await db.functions.invoke("line-order",{body:{idToken:liff.getIDToken(),phone,note:$("note").value.trim(),pay,slip,...pos,items:cart.map(c=>({id:c.id,option:c.option,qty:c.qty}))}});
+  const points_used = Math.max(0, Math.floor(Number($("usePoints")?.value)||0));
+  const {data,error}=await db.functions.invoke("line-order",{body:{idToken:liff.getIDToken(),phone,note:$("note").value.trim(),pay,slip,...pos,points_used,items:cart.map(c=>({id:c.id,option:c.option,qty:c.qty}))}});
   sending=false;
   if(error){
     const res=await error.context?.json?.().catch(()=>null),code=res?.error;
@@ -978,7 +1185,11 @@ function showAdminPanel(name){
   if(panel) panel.hidden = false;
   if(name==="orders") drawOrders();
   if(name==="products"){ drawAdmin(); fillCategorySelect(); }
-  if(name==="settings"){ loadSettingsToForm(); drawCatEdit(); }
+  if(name==="settings"){ loadSettingsToForm(); drawCatEdit(); drawAdminRewards();
+    db.from("shop_settings").select("value").eq("key","points_rate_baht").maybeSingle().then(({data})=>{
+      if($("setPointsRate") && data?.value != null) $("setPointsRate").value = data.value;
+    });
+  }
 }
 function exitAdmin(){
   go("shop");
@@ -1047,6 +1258,8 @@ function editProduct(id){
   $("newBulkQty").value = x.bulk_qty || "";
   $("newBulkPrice").value = x.bulk_price || "";
   $("newPromo").checked = !!x.is_promo;
+  if($("newEarnPoints")) $("newEarnPoints").checked = x.earn_points !== false;
+  if($("newEarnStamps")) $("newEarnStamps").checked = !!x.earn_stamps;
   $("addBtn").textContent="บันทึกการแก้ไข";
   $("cancelBtn").hidden=false;
   $("newName").scrollIntoView({block:"center"});
@@ -1057,6 +1270,8 @@ function resetForm(){
   ["newName","newPrice","newImage","newOptions","newDesc","newStock","newBulkQty","newBulkPrice"].forEach(i=>{if($(i))$(i).value=""});
   if($("newCategory")) $("newCategory").value = "";
   if($("newPromo")) $("newPromo").checked = false;
+  if($("newEarnPoints")) $("newEarnPoints").checked = true;
+  if($("newEarnStamps")) $("newEarnStamps").checked = false;
   $("addBtn").textContent="เพิ่มสินค้า";
   $("cancelBtn").hidden=true;
 }
@@ -1084,6 +1299,8 @@ async function addProduct(){
       options,
       category: ($("newCategory")?.value || "").trim(),
       is_promo: !!($("newPromo")?.checked),
+      earn_points: !!($("newEarnPoints")?.checked),
+      earn_stamps: !!($("newEarnStamps")?.checked),
       bulk_qty: bulkQty || null,
       bulk_price: bulkPrice || null
     };
