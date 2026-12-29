@@ -44,9 +44,11 @@ input,textarea{font-family:Kanit,sans-serif}
 .btn-red{background:linear-gradient(180deg,#e31c28,#c4161f);color:#fff;font-weight:600;font-size:14px;padding:12px 20px;border-radius:12px;box-shadow:0 4px 16px #e31c2844}
 .btn-dark{background:#1e1616;color:#ddd;font-weight:500;font-size:13px;padding:12px 14px;border-radius:12px;border:1px solid #332222;display:flex;align-items:center;gap:6px}
 
-.announce-bar{margin:12px 14px 0;background:#161010;border:1px solid #2a1a1a;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px;font-size:13px}
+.announce-bar{margin:12px 14px 0;background:#161010;border:1px solid #2a1a1a;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px;font-size:13px;overflow:hidden}
 .announce-bar .ico{width:28px;height:28px;border-radius:8px;background:var(--red);display:grid;place-items:center;flex-shrink:0}
-.announce-bar .txt{flex:1;color:#ccc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.announce-bar .txt-wrap{flex:1;overflow:hidden;position:relative}
+.announce-bar .txt{display:inline-block;color:#ccc;white-space:nowrap;padding-left:100%;animation:marquee 18s linear infinite}
+@keyframes marquee{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}
 
 .auth-row{display:flex;gap:10px;margin:12px 14px 0}
 .auth-row button{flex:1;padding:13px;border-radius:12px;font-weight:600;font-size:14px}
@@ -209,8 +211,6 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
 
 <main>
 <section id="shop">
-  <div class="promo-pill-wrap"><div class="promo-pill" id="promoPill" onclick="go('promo')">โปรโมชั่นประจำร้าน · ดูเพิ่ม</div></div>
-
   <div class="hero-card">
     <img class="bg-char" id="heroImg" hidden alt="">
     <div class="hero-inner">
@@ -219,14 +219,15 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
       <div class="hero-sub" id="heroSub">กินต้มกัน · สินค้าคุณภาพ<br>จัดส่งทั่วประเทศ</div>
       <div class="hero-btns">
         <button class="btn-red" onclick="$('allTitle').scrollIntoView({behavior:'smooth'})">เลือกดูสินค้า →</button>
-        <button class="btn-dark" onclick="go('promo')">🔥 โปรโมชั่น</button>
       </div>
     </div>
   </div>
 
+  <div class="promo-pill-wrap"><div class="promo-pill" id="promoPill" onclick="go('promo')">โปรโมชั่นประจำร้าน · ดูเพิ่ม</div></div>
+
   <div class="announce-bar">
     <div class="ico">📢</div>
-    <div class="txt" id="announceTxt">สินค้าคุณภาพ · สั่งง่ายผ่าน LINE · ห้ามจำหน่ายผู้ต่ำกว่า 18 ปี</div>
+    <div class="txt-wrap"><div class="txt" id="announceTxt">สินค้าคุณภาพ · สั่งง่ายผ่าน LINE · ห้ามจำหน่ายผู้ต่ำกว่า 18 ปี</div></div>
   </div>
 
   <div class="auth-row">
