@@ -101,6 +101,7 @@ h3.sec{border:0;border-left:7px solid #d7262f;transform:none;padding-left:10px;f
 #age{position:fixed;inset:0;z-index:50;background:#120b0bf7;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center}
 #age>div{max-width:360px;width:100%}
 .agree{display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:14px}.agree input{width:22px;height:22px;margin:0;flex:0 0 22px}
+.soldout{opacity:.45}.sold{display:block;color:#ff555b;font-weight:600;font-size:20px}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -178,6 +179,7 @@ h3.sec{border:0;border-left:7px solid #d7262f;transform:none;padding-left:10px;f
 <h3>จัดการร้านค้า</h3>
 <div id="login"><input id="email" type="email" placeholder="อีเมลแอดมิน"><input id="password" type="password" placeholder="รหัสผ่าน"><button class="wide" onclick="login()">เข้าสู่ระบบ</button></div>
 <div id="manage" hidden>
+<input id="newStock" type="number" min="0" placeholder="จำนวนสต๊อกเริ่มต้น">
 <input id="newName" placeholder="ชื่อสินค้า"><input id="newPrice" type="number" min="0" placeholder="ราคา">
 <textarea id="newDesc" rows="3" placeholder="รายละเอียดสินค้า"></textarea>
 <input id="newImage" type="file" accept="image/*"><input id="newOptions" placeholder="ตัวเลือก คั่นด้วย ,">
@@ -204,6 +206,8 @@ const $=id=>document.getElementById(id);
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const baht=n=>"฿"+Number(n).toLocaleString("th-TH");
 const opts=x=>Array.isArray(x.options)?x.options:[];
+const sold=x=>!(x.shop_stock>0),soldTag=x=>sold(x)?'<b class="sold">SOLD</b>':"";
+const left=()=>Math.max(0,(cur.shop_stock||0)-cart.filter(c=>c.id===cur.id).reduce((s,c)=>s+c.qty,0));
 const find=id=>items.find(x=>String(x.id)===String(id));
 let items=[],cart=[],cur,chosen,qty;
 try{cart=JSON.parse(localStorage.getItem("kintomkun_cart"))||[]}catch(e){}
@@ -253,22 +257,22 @@ async function load(){
  $("slides").innerHTML=withPic.slice(0,4).map(x=>banner(x,"slide")).join("");
  $("dots").innerHTML=withPic.slice(0,4).map((x,i)=>`<button aria-label="ภาพที่ ${i+1}" class="${i?"":"on"}" onclick="slideTo(${i})"></button>`).join("");
  $("mini").innerHTML=withPic.slice(4,6).map(x=>banner(x,"small")).join("");
- $("strip").innerHTML=items.slice(-6).reverse().map(x=>`<div class="card" onclick="openItem('${safe(x.id)}')"><i class="tag">ใหม่</i>${pic(x,"pic")}<div>${safe(x.name)}<br><span class="price">${baht(x.price)}</span></div></div>`).join("");
+ $("strip").innerHTML=items.slice(-6).reverse().map(x=>`<div class="card ${sold(x)?"soldout":""}" onclick="openItem('${safe(x.id)}')"><i class="tag">ใหม่</i>${pic(x,"pic")}<div>${safe(x.name)}<br><span class="price">${baht(x.price)}</span>${soldTag(x)}</div></div>`).join("");
  render();drawAdmin();drawCats();
 }
 const pic=(x,c)=>x.image_url?`<img class="${c}" src="${safe(x.image_url)}" alt="${safe(x.name)}">`:`<div class="${c}"></div>`;
 function render(){
  const q=$("search").value.toLowerCase();
- $("products").innerHTML=items.filter(x=>x.name.toLowerCase().includes(q)).map(x=>`<div class="card" onclick="openItem('${safe(x.id)}')">${pic(x,"pic")}<div>${safe(x.name)}<br><span class="price">${baht(x.price)}</span></div></div>`).join("");
+ $("products").innerHTML=items.filter(x=>x.name.toLowerCase().includes(q)).map(x=>`<div class="card ${sold(x)?"soldout":""}" onclick="openItem('${safe(x.id)}')">${pic(x,"pic")}<div>${safe(x.name)}<br><span class="price">${baht(x.price)}</span>${soldTag(x)}</div></div>`).join("");
 }
 function openItem(id){cur=find(id);chosen=null;qty=0;drawItem();show("detail")}
 function drawItem(){
  const img=cur.image_url?`<button class="hero" onclick="zoom(true)" aria-label="ขยายรูป"><img src="${safe(cur.image_url)}" alt="${safe(cur.name)}"></button>`:'<div class="big"></div>';
  $("detail").innerHTML=`${img}<p class="crumb"><button onclick="show('shop')">หน้าหลัก</button> / สินค้า</p>
  <h2>${safe(cur.name)}</h2>
- <div class="buy"><span class="price">${baht(cur.price)}</span><span class="step"><button onclick="qty=Math.max(0,qty-1);drawItem()" aria-label="ลด">−</button><b>${qty}</b><button onclick="qty++;drawItem()" aria-label="เพิ่ม">+</button></span></div>
+ <div class="buy"><span class="price">${baht(cur.price)}</span><span class="step"><button onclick="qty=Math.max(0,qty-1);drawItem()" aria-label="ลด">−</button><b>${qty}</b><button onclick="qty=Math.min(qty+1,left());drawItem()" aria-label="เพิ่ม">+</button></span></div>
  ${opts(cur).length?"<p>ตัวเลือก</p>":""}${opts(cur).map((o,i)=>`<button class="${chosen===o?"":"ghost"}" onclick="chosen=opts(cur)[${i}];drawItem()">${safe(o)}</button> `).join("")}
- <button class="wide" onclick="addToCart()">เพิ่มลงตะกร้า${qty?" "+baht(cur.price*qty):""}</button>
+ ${sold(cur)?soldTag(cur):`<p>คงเหลือ ${cur.shop_stock} ชิ้น</p>`}<button class="wide" onclick="addToCart()" ${sold(cur)?"disabled":""}>เพิ่มลงตะกร้า${qty?" "+baht(cur.price*qty):""}</button>
  <h3 class="sec">รายละเอียดสินค้า</h3><p class="desc">${safe(cur.description||"ยังไม่มีรายละเอียด")}</p>`;
 }
 function zoom(on){$("zoom").hidden=!on;if(on)$("zoomImg").src=cur.image_url}
@@ -287,7 +291,7 @@ function drawCart(){
  $("lines").innerHTML=cart.map((c,i)=>`<div class="row"><span>${safe(label(c))}<br>${baht(find(c.id).price*c.qty)}</span><span><button onclick="change(${i},-1)">−</button> ${c.qty} <button onclick="change(${i},1)">+</button></span></div>`).join("")||"<p>ยังไม่มีสินค้าในตะกร้า</p>";
  $("total").textContent="รวม "+baht(sum());$("qrTotal").textContent="ยอดที่ต้องโอน "+baht(sum());
 }
-function change(i,n){cart[i].qty+=n;if(cart[i].qty<1)cart.splice(i,1);save();drawCart()}
+function change(i,n){const c=cart[i],have=cart.filter(x=>x.id===c.id).reduce((s,x)=>s+x.qty,0);if(n>0&&have>=find(c.id).shop_stock)return toast("สินค้ามีไม่พอ");cart[i].qty+=n;if(cart[i].qty<1)cart.splice(i,1);save();drawCart()}
 const LIFF_ID="2013463694-t4DUZ4Wg"; // LIFF ID ของร้าน
 const QR_IMAGE="qr.jpg"; // รูป QR รับเงินของร้าน วางไว้โฟลเดอร์เดียวกับ index.html
 let map,pin,pos,sending=false;
@@ -328,9 +332,10 @@ async function sendOrder(){
   const res=await error.context?.json?.().catch(()=>null),code=res?.error;
   if(code==="login"){$("who").textContent="เข้าสู่ระบบไม่ผ่าน: "+(res.reason||"ไม่ทราบสาเหตุ");liff.logout();return toast("กรุณากดสั่งซื้ออีกครั้งเพื่อเข้าสู่ระบบ")}
   if(code==="friend"){toast("กรุณาเพิ่มเพื่อนร้านก่อน แล้วกดสั่งอีกครั้ง");return setTimeout(openLine,1500)}
+  if(code==="stock"){load();return toast("สินค้าบางรายการหมดหรือเหลือไม่พอ กรุณาปรับตะกร้า")}
   return toast("สั่งซื้อไม่สำเร็จ กรุณาติดต่อร้านทาง LINE");
  }
- cart=[];save();drawCart();$("slip").value="";
+ cart=[];save();drawCart();$("slip").value="";load();
  $("done").innerHTML=`<div style="text-align:center"><h2>✅ สั่งซื้อสำเร็จ</h2><p>ออเดอร์ ${safe(data.number)}<br>ยอดชำระ ${baht(data.total)}</p><p>${pay==="qr"?"ได้รับสลิปแล้ว ร้านจะตรวจยอดก่อนจัดส่ง":"ชำระเงินปลายทางเมื่อรับสินค้า"}</p>${data.notified?"":"<p>ระบบแจ้งร้านขัดข้อง กรุณาติดต่อร้านทาง LINE</p>"}<button class="wide" onclick="show('shop')">กลับหน้าร้าน</button></div>`;
  show("done");
 }
@@ -358,15 +363,15 @@ async function drawAdmin(){
  const {data,error}=await db.from("products").select("*").order("created_at");
  if(error)return toast("โหลดรายการหลังร้านไม่สำเร็จ");
  adminList=data;
- $("adminItems").innerHTML=data.map(x=>`<div class="row"><span>${safe(x.name)} ${baht(x.price)}${x.is_active?"":" (ซ่อนอยู่)"}</span><span><button class="ghost" onclick="editProduct('${safe(x.id)}')">แก้ไข</button> <button onclick="setActive('${safe(x.id)}',${!x.is_active})">${x.is_active?"ซ่อน":"แสดง"}</button></span></div>`).join("");
+ $("adminItems").innerHTML=data.map(x=>`<div class="row"><span>${safe(x.name)} ${baht(x.price)}<br>สต๊อก ${x.shop_stock}${x.is_active?"":" · ปิดขายอยู่"}</span><span><button class="ghost" onclick="editProduct('${safe(x.id)}')">แก้ไข</button> <button onclick="setActive('${safe(x.id)}',${!x.is_active})">${x.is_active?"ปิดขาย":"เปิดขาย"}</button> <button onclick="restock('${safe(x.id)}')">เติมสต๊อก</button> <button class="ghost" onclick="removeProduct('${safe(x.id)}')">ลบ</button></span></div>`).join("");
 }
 function editProduct(id){
  const x=adminList.find(p=>String(p.id)===id);if(!x)return;
- editId=x.id;$("newName").value=x.name;$("newPrice").value=x.price;$("newDesc").value=x.description||"";$("newOptions").value=opts(x).join(",");$("newImage").value="";
+ editId=x.id;$("newName").value=x.name;$("newPrice").value=x.price;$("newDesc").value=x.description||"";$("newOptions").value=opts(x).join(",");$("newImage").value="";$("newStock").hidden=true;
  $("addBtn").textContent="บันทึกการแก้ไข";$("cancelBtn").hidden=false;$("newName").scrollIntoView({block:"center"});
 }
 function resetForm(){
- editId=null;["newName","newPrice","newImage","newOptions","newDesc"].forEach(i=>$(i).value="");
+ editId=null;$("newStock").hidden=false;["newName","newPrice","newImage","newOptions","newDesc","newStock"].forEach(i=>$(i).value="");
  $("addBtn").textContent="เพิ่มสินค้า";$("cancelBtn").hidden=true;
 }
 async function addProduct(){
@@ -387,12 +392,25 @@ async function addProduct(){
   const description=$("newDesc").value.trim();
   if(editId||description)row.description=description;
   if(image_url)row.image_url=image_url;
-  const {data,error}=await (editId?db.from("products").update(row).eq("id",editId):db.from("products").insert({...row,is_active:true})).select("id");
+  const {data,error}=await (editId?db.from("products").update(row).eq("id",editId):db.from("products").insert({...row,is_active:true,shop_stock:Math.max(0,parseInt($("newStock").value)||0)})).select("id");
   if(error)throw error;
   if(!data.length)throw new Error("ตรวจสิทธิ์แอดมิน");
   toast(editId?"บันทึกแล้ว":"เพิ่มสินค้าแล้ว");resetForm();await load();
  }catch(e){toast("บันทึกไม่สำเร็จ: "+e.message)}
  $("addBtn").disabled=false;
+}
+async function restock(id){
+ const n=Number(prompt("เติมกี่ชิ้น (ใส่เลขติดลบเพื่อลด)"));
+ if(!Number.isInteger(n)||!n)return;
+ const {error}=await db.rpc("shop_restock",{product_id:id,amount:n});
+ if(error)return toast("ปรับสต๊อกไม่สำเร็จ: "+error.message);
+ await load();
+}
+async function removeProduct(id){
+ if(!confirm("ลบสินค้านี้ถาวร?"))return;
+ const {data,error}=await db.from("products").delete().eq("id",id).select("id");
+ if(error||!data.length)return toast("ลบไม่ได้ สินค้าอาจมีประวัติในระบบ ให้กดปิดขายแทน");
+ resetForm();await load();
 }
 async function setActive(id,on){
  const {data,error}=await db.from("products").update({is_active:on}).eq("id",id).select("id");
