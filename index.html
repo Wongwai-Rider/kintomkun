@@ -786,16 +786,69 @@ async function sendOrder(){
 /* ===== Admin ===== */
 async function drawOrders(){
   const {data,error}=await db.from("shop_orders").select("*").order("created_at",{ascending:false}).limit(30);
-  if(error)return $("orders").textContent="โหลดไม่สำเร็จ";
+  if(error)return $("orders").textContent="โหลดไม่สำเร็จ: "+(error.message||"");
   if(!data.length)return $("orders").innerHTML="<p style='color:#888'>ยังไม่มีออเดอร์</p>";
-  $("orders").innerHTML=data.map((o,i)=>{
-    const head = `${new Date(o.created_at).toLocaleString("th-TH")} · #${String(o.id).padStart(7,"0")} · ${baht(o.total)} · ${({new:"ใหม่",accepted:"รับแล้ว",cancelled:"ยกเลิก"})[o.status]||o.status||""}`;
-    const body = `${safe(o.detail)}\n${safe(o.customer)} · ${safe(o.phone)}\n${safe(o.address||"")}\nหมายเหตุ: ${safe(o.note||"-")}\nชำระ: ${o.pay==="qr"?"สแกน QR":"ปลายทาง"}`;
+  $("orders").innerHTML=data.map((o)=>{
+    const statusLabel = ({new:"ใหม่",accepted:"รับแล้ว",cancelled:"ยกเลิก"})[o.status]||o.status||"";
+    const ship = Number(o.shipping_fee)||0;
+    const goods = Number(o.total)||0;
+    const grand = goods + ship;
+    const lat = o.lat ?? o.latitude;
+    const lng = o.lng ?? o.longitude;
+    const hasPin = lat!=null && lng!=null && !isNaN(lat) && !isNaN(lng);
+    const mapUrl = hasPin
+      ? `https://www.google.com/maps?q=${lat},${lng}`
+      : (o.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address)}` : null);
+
+    const head = `${new Date(o.created_at).toLocaleString("th-TH")} · #${String(o.id).padStart(7,"0")} · ${baht(grand)} · ${statusLabel}`;
+
+    const body = `
+<div style="line-height:1.6">
+  <b style="color:#ffc94a">รายการสินค้า</b><br>
+  <div style="white-space:pre-line;margin:4px 0 10px;color:#ddd">${safe(o.detail||"-")}</div>
+
+  <div style="background:#1a1212;border-radius:10px;padding:10px;margin:8px 0">
+    <div style="display:flex;justify-content:space-between"><span>ราคาสินค้า</span><span>${baht(goods)}</span></div>
+    <div style="display:flex;justify-content:space-between;margin-top:4px"><span>ค่าส่ง</span><span id="shipShow_${o.id}">${baht(ship)}</span></div>
+    <div style="display:flex;justify-content:space-between;margin-top:6px;padding-top:6px;border-top:1px solid #2a1a1a;font-weight:700;color:#ffc94a"><span>รวมทั้งหมด</span><span id="grandShow_${o.id}">${baht(grand)}</span></div>
+  </div>
+
+  <div style="margin:10px 0">
+    <label style="font-size:12px;color:#aaa">กรอกค่าส่ง (บาท)</label>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <input id="shipInput_${o.id}" type="number" min="0" step="1" value="${ship||""}" placeholder="0"
+        style="flex:1;padding:10px;border-radius:8px;border:1px solid #2a1a1a;background:#141010;color:#fff;font-size:14px">
+      <button onclick="saveShipping(${o.id},${goods})"
+        style="padding:10px 14px;border-radius:8px;background:#e31c28;color:#fff;font-size:13px;font-weight:600;border:0">บันทึก</button>
+    </div>
+  </div>
+
+  <b>ลูกค้า:</b> ${safe(o.customer||"-")} · ${safe(o.phone||"-")}<br>
+  <b>ที่อยู่:</b> ${safe(o.address||"-")}<br>
+  ${mapUrl?`<a href="${mapUrl}" target="_blank" rel="noopener"
+    style="display:inline-block;margin:8px 0;padding:10px 14px;background:#1e1616;border:1px solid #332222;border-radius:10px;color:#ffc94a;font-size:13px;font-weight:600">
+    📍 ดูหมุดบนแผนที่</a><br>`:""}
+  <b>หมายเหตุ:</b> ${safe(o.note||"-")}<br>
+  <b>ชำระ:</b> ${o.pay==="qr"?"สแกน QR":"ปลายทาง"}
+</div>`;
+
     return `<button class="order-toggle" onclick="this.nextElementSibling.classList.toggle('open')">
       <span>${safe(head)}</span><span>▾</span>
     </button>
     <div class="order-body">${body}</div>`;
   }).join("");
+}
+
+async function saveShipping(orderId, goodsTotal){
+  const input = $("shipInput_"+orderId);
+  if(!input) return;
+  const fee = Math.max(0, Number(input.value)||0);
+  const {error} = await db.from("shop_orders").update({shipping_fee: fee}).eq("id", orderId);
+  if(error) return toast("บันทึกค่าส่งไม่สำเร็จ: "+error.message);
+  const grand = goodsTotal + fee;
+  if($("shipShow_"+orderId)) $("shipShow_"+orderId).textContent = baht(fee);
+  if($("grandShow_"+orderId)) $("grandShow_"+orderId).textContent = baht(grand);
+  toast("บันทึกค่าส่ง "+baht(fee)+" แล้ว · รวม "+baht(grand));
 }
 
 async function login(){
