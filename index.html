@@ -28,6 +28,16 @@ async function loadLoyaltyUI(){
   loyaltyCache = { points, stamps };
   if($("pointsBalance")) $("pointsBalance").textContent = points;
   if($("stampsBalance")) $("stampsBalance").textContent = stamps;
+
+  // ดาวสะสมแต้ม 10 ดวง
+  if($("stampsStars")){
+    const filledStars = Math.max(0, Math.min(10, Number(stamps) || 0));
+    $("stampsStars").innerHTML = Array.from({length:10}, (_,i) => {
+      const active = i < filledStars;
+      return `<div style="width:100%;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${active?"#ffc94a":"#333"};border:2px solid ${active?"#ffe08a":"#555"};color:${active?"#5b3500":"#888"};font-size:25px;box-sizing:border-box">★</div>`;
+    }).join("");
+  }
+
   // progress bar — ใช้รางวัลที่ต้องการแต้มน้อยสุดเป็นเป้า
   const { data: rewards } = await db.from("stamp_rewards").select("*").eq("is_active", true).order("stamps_required");
   const list = rewards || [];
@@ -478,6 +488,7 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
   <div class="admin-section" style="text-align:center;padding:20px 16px">
     <div style="font-size:13px;color:#aaa;margin-bottom:6px">แต้มของคุณ</div>
     <div id="stampsBalance" style="font-size:48px;font-weight:800;color:#ffc94a;line-height:1.1">—</div>
+    <div id="stampsStars" style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;max-width:300px;margin:20px auto"></div>
     <div id="stampsProgress" style="margin-top:12px;height:10px;background:#1a1212;border-radius:6px;overflow:hidden">
       <div id="stampsBar" style="height:100%;width:0%;background:linear-gradient(90deg,#e31c28,#ffc94a);border-radius:6px;transition:width .3s"></div>
     </div>
