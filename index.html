@@ -364,10 +364,16 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
       <div id="adminItems"></div>
     </div>
 
-    <!-- ออเดอร์ล่าสุด ย่อได้ -->
+    <!-- ออเดอร์ แยกแท็บ -->
     <div class="admin-section">
-      <h3>📋 ออเดอร์ล่าสุด</h3>
-      <button class="btn-dark" onclick="drawOrders()" style="margin-bottom:10px">รีเฟรช</button>
+      <h3>📋 ออเดอร์</h3>
+      <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">
+        <button class="btn-dark order-tab on" data-tab="new" onclick="setOrderTab('new')">ใหม่ <span id="badgeNew" style="background:#e31c28;color:#fff;border-radius:8px;padding:0 6px;font-size:11px;display:none">0</span></button>
+        <button class="btn-dark order-tab" data-tab="history" onclick="setOrderTab('history')">ประวัติ</button>
+        <button class="btn-dark order-tab" data-tab="cancelled" onclick="setOrderTab('cancelled')">ยกเลิก</button>
+        <button class="btn-dark" onclick="drawOrders()" style="margin-left:auto">รีเฟรช</button>
+      </div>
+      <label class="agree" style="margin-bottom:10px"><input id="orderSound" type="checkbox" checked> เสียงเตือนเมื่อมีออเดอร์ใหม่</label>
       <div id="orders"></div>
     </div>
 
@@ -783,19 +789,67 @@ async function sendOrder(){
   show("done");
 }
 
-/* ===== Admin ===== */
+/* ===== Admin Orders ===== */
+let orderTab = "new";
+let allOrders = [];
+let knownOrderIds = new Set();
+let orderPollTimer = null;
+
+function setOrderTab(tab){
+  orderTab = tab;
+  document.querySelectorAll(".order-tab").forEach(b=>b.classList.toggle("on", b.dataset.tab===tab));
+  renderOrdersList();
+}
+
+function playOrderSound(){
+  if($("orderSound") && !$("orderSound").checked) return;
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = 880; g.gain.value = 0.15;
+    o.start(); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.5); o.stop(ctx.currentTime+0.5);
+    setTimeout(()=>{
+      const o2 = ctx.createOscillator(), g2 = ctx.createGain();
+      o2.connect(g2); g2.connect(ctx.destination);
+      o2.frequency.value = 1175; g2.gain.value = 0.15;
+      o2.start(); g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.4); o2.stop(ctx.currentTime+0.4);
+    }, 200);
+  }catch(e){}
+}
+
 async function drawOrders(){
-  const {data,error}=await db.from("shop_orders").select("*").order("created_at",{ascending:false}).limit(30);
+  const {data,error}=await db.from("shop_orders").select("*").order("created_at",{ascending:false}).limit(50);
   if(error)return $("orders").textContent="โหลดไม่สำเร็จ: "+(error.message||"");
-  if(!data.length)return $("orders").innerHTML="<p style='color:#888'>ยังไม่มีออเดอร์</p>";
-  $("orders").innerHTML=data.map((o)=>{
-    const statusLabel = ({new:"ใหม่",accepted:"รับแล้ว",cancelled:"ยกเลิก"})[o.status]||o.status||"";
+  const list = data||[];
+  // เสียงเมื่อมีออเดอร์ใหม่ (status new) ที่ยังไม่เคยเห็น
+  const newOnes = list.filter(o=>(!o.status||o.status==="new") && !knownOrderIds.has(o.id));
+  if(knownOrderIds.size>0 && newOnes.length>0){
+    playOrderSound();
+    toast("มีออเดอร์ใหม่ "+newOnes.length+" รายการ");
+  }
+  list.forEach(o=>knownOrderIds.add(o.id));
+  allOrders = list;
+  const newCount = list.filter(o=>!o.status||o.status==="new").length;
+  const badge = $("badgeNew");
+  if(badge){ badge.textContent=newCount; badge.style.display=newCount?"inline":"none"; }
+  renderOrdersList();
+}
+
+function renderOrdersList(){
+  let list = allOrders;
+  if(orderTab==="new") list = list.filter(o=>!o.status||o.status==="new");
+  else if(orderTab==="history") list = list.filter(o=>o.status==="accepted");
+  else if(orderTab==="cancelled") list = list.filter(o=>o.status==="cancelled");
+  if(!list.length) return $("orders").innerHTML="<p style='color:#888;padding:12px 0'>ไม่มีออเดอร์ในหมวดนี้</p>";
+
+  $("orders").innerHTML=list.map((o)=>{
+    const statusLabel = ({new:"ใหม่",accepted:"รับแล้ว",cancelled:"ยกเลิก"})[o.status]||o.status||"ใหม่";
     const ship = Number(o.shipping_fee)||0;
     const goods = Number(o.total)||0;
     const grand = goods + ship;
     let lat = o.lat ?? o.latitude;
     let lng = o.lng ?? o.longitude;
-    // ออเดอร์เก่าเก็บพิกัดใน address เป็นลิงก์ maps
     if((lat==null||lng==null) && o.address){
       const m = String(o.address).match(/[?&]q=(-?\d+\.?\d*),(-?\d+\.?\d*)/) ||
                 String(o.address).match(/@(-?\d+\.?\d*),(-?\d+\.?\d*)/);
@@ -808,6 +862,7 @@ async function drawOrders(){
         : o.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address)}` : null);
 
     const head = `${new Date(o.created_at).toLocaleString("th-TH")} · #${String(o.id).padStart(7,"0")} · ${baht(grand)} · ${statusLabel}`;
+    const isNew = !o.status||o.status==="new";
 
     const body = `
 <div style="line-height:1.6">
@@ -820,15 +875,19 @@ async function drawOrders(){
     <div style="display:flex;justify-content:space-between;margin-top:6px;padding-top:6px;border-top:1px solid #2a1a1a;font-weight:700;color:#ffc94a"><span>รวมทั้งหมด</span><span id="grandShow_${o.id}">${baht(grand)}</span></div>
   </div>
 
-  <div style="margin:10px 0">
-    <label style="font-size:12px;color:#aaa">กรอกค่าส่ง (บาท)</label>
+  ${isNew?`<div style="margin:10px 0">
+    <label style="font-size:12px;color:#aaa">กรอกค่าส่ง (บาท) แล้วกดบันทึก → แจ้งลูกค้าอัตโนมัติ</label>
     <div style="display:flex;gap:8px;margin-top:4px">
       <input id="shipInput_${o.id}" type="number" min="0" step="1" value="${ship||""}" placeholder="0"
         style="flex:1;padding:10px;border-radius:8px;border:1px solid #2a1a1a;background:#141010;color:#fff;font-size:14px">
       <button onclick="saveShipping(${o.id},${goods})"
-        style="padding:10px 14px;border-radius:8px;background:#e31c28;color:#fff;font-size:13px;font-weight:600;border:0">บันทึก</button>
+        style="padding:10px 14px;border-radius:8px;background:#e31c28;color:#fff;font-size:13px;font-weight:600;border:0">บันทึก+แจ้ง</button>
     </div>
   </div>
+  <div style="display:flex;gap:8px;margin:10px 0">
+    <button onclick="setOrderStatus(${o.id},'accepted')" style="flex:1;padding:12px;border-radius:10px;background:#16a34a;color:#fff;font-weight:600;border:0">รับออเดอร์</button>
+    <button onclick="setOrderStatus(${o.id},'cancelled')" style="flex:1;padding:12px;border-radius:10px;background:#333;color:#ff8a8e;font-weight:600;border:1px solid #5a1a1a">ยกเลิก</button>
+  </div>`:`<p style="color:#888;font-size:12px;margin:8px 0">ค่าส่ง ${baht(ship)} · รวม ${baht(grand)}</p>`}
 
   <b>ลูกค้า:</b> ${safe(o.customer||"-")} · ${safe(o.phone||"-")}<br>
   <b>ที่อยู่:</b> ${safe(o.address||"-")}<br>
@@ -850,12 +909,37 @@ async function saveShipping(orderId, goodsTotal){
   const input = $("shipInput_"+orderId);
   if(!input) return;
   const fee = Math.max(0, Number(input.value)||0);
-  const {error} = await db.from("shop_orders").update({shipping_fee: fee}).eq("id", orderId);
-  if(error) return toast("บันทึกค่าส่งไม่สำเร็จ: "+error.message);
-  const grand = goodsTotal + fee;
+  // เรียก edge function → บันทึกค่าส่ง + แจ้งลูกค้าทาง LINE
+  const {data, error} = await db.functions.invoke("line-order", {
+    body: { action: "set_shipping", order_id: orderId, shipping_fee: fee }
+  });
+  if(error) return toast("บันทึกค่าส่งไม่สำเร็จ: "+(error.message||""));
+  if(data?.error) return toast("บันทึกค่าส่งไม่สำเร็จ: "+(data.message||data.error));
+  const grand = (data?.grand != null) ? data.grand : (goodsTotal + fee);
   if($("shipShow_"+orderId)) $("shipShow_"+orderId).textContent = baht(fee);
   if($("grandShow_"+orderId)) $("grandShow_"+orderId).textContent = baht(grand);
-  toast("บันทึกค่าส่ง "+baht(fee)+" แล้ว · รวม "+baht(grand));
+  toast("บันทึกค่าส่ง "+baht(fee)+" แล้ว · แจ้งลูกค้าแล้ว · รวม "+baht(grand));
+  // อัปเดตในหน่วยความจำ
+  const o = allOrders.find(x=>x.id===orderId);
+  if(o) o.shipping_fee = fee;
+}
+
+async function setOrderStatus(orderId, status){
+  const label = status==="accepted"?"รับออเดอร์":"ยกเลิก";
+  if(!confirm(label+" ออเดอร์นี้?")) return;
+  const {data, error} = await db.functions.invoke("line-order", {
+    body: { action: "set_status", order_id: orderId, status }
+  });
+  if(error) return toast("ไม่สำเร็จ: "+(error.message||""));
+  if(data?.error==="already") return toast("ออเดอร์นี้ถูกดำเนินการไปแล้ว");
+  if(data?.error) return toast("ไม่สำเร็จ: "+(data.message||data.error));
+  toast(label+" แล้ว");
+  await drawOrders();
+}
+
+function startOrderPoll(){
+  if(orderPollTimer) clearInterval(orderPollTimer);
+  orderPollTimer = setInterval(()=>{ if(!$("manage")?.hidden) drawOrders(); }, 25000);
 }
 
 async function login(){
@@ -864,7 +948,15 @@ async function login(){
   $("password").value="";session(true);
 }
 async function logout(){await db.auth.signOut();session(false)}
-function session(on){$("login").hidden=on;$("manage").hidden=!on;if(on){drawAdmin();drawOrders();loadSettingsToForm();drawCatEdit()}else{resetForm();$("orders").innerHTML=""}}
+function session(on){
+  $("login").hidden=on;$("manage").hidden=!on;
+  if(on){
+    drawAdmin();drawOrders();loadSettingsToForm();drawCatEdit();fillCategorySelect();startOrderPoll();
+  }else{
+    resetForm();$("orders").innerHTML="";
+    if(orderPollTimer){clearInterval(orderPollTimer);orderPollTimer=null;}
+  }
+}
 
 let adminList=[], editId=null;
 async function drawAdmin(){
