@@ -131,7 +131,7 @@ h3.sec{border:0;border-left:7px solid #d7262f;transform:none;padding-left:10px;f
 <button id="menuBtn" class="sq fill" onclick="drawer(true)" aria-label="เปิดเมนู"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 <button class="sq" onclick="openSearch()" aria-label="ค้นหา"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff555b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 4a6.500 6.500 0 1 0 0 13a6.500 6.500 0 1 0 0-13zM15.5 15.5L20 20"/></svg></button>
 <span class="logo">KINTOMKUN<small>กินต้มกัน</small></span>
-<button class="hb" onclick="show('admin')"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff555b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 20c1-6 15-6 16 0"/></svg><br>เข้าสู่ระบบ</button>
+<button class="hb" onclick="lineAccount()"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff555b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 20c1-6 15-6 16 0"/></svg><br><span id="account">เข้าสู่ระบบ</span></button>
 <button class="hb" onclick="show('cart')"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff555b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h3l2 11h10l3-8H7M9 20h.01M17 20h.01"/></svg><br>ตะกร้า<b id="count2">0</b></button>
 <input id="search" placeholder="ค้นหาสินค้า" oninput="render()" hidden></header>
 <main>
@@ -291,7 +291,12 @@ function change(i,n){cart[i].qty+=n;if(cart[i].qty<1)cart.splice(i,1);save();dra
 const LIFF_ID="2013463694-t4DUZ4Wg"; // LIFF ID ของร้าน
 const QR_IMAGE="qr.jpg"; // รูป QR รับเงินของร้าน วางไว้โฟลเดอร์เดียวกับ index.html
 let map,pin,pos,sending=false;
-const liffReady=LIFF_ID?liff.init({liffId:LIFF_ID}).then(()=>{if(liff.isLoggedIn()){$("who").textContent="สั่งในชื่อ LINE: "+(liff.getDecodedIDToken()?.name||"");if(location.hash==="#cart"||sessionStorage.getItem("toCart")){sessionStorage.removeItem("toCart");load().then(()=>show("cart"))}}}).then(()=>true,()=>false):Promise.resolve(false);
+const liffReady=LIFF_ID?liff.init({liffId:LIFF_ID}).then(()=>{if(liff.isLoggedIn()){$("account").textContent=(liff.getDecodedIDToken()?.name||"บัญชี LINE").slice(0,10);$("who").textContent="สั่งในชื่อ LINE: "+(liff.getDecodedIDToken()?.name||"");if(location.hash==="#cart"||sessionStorage.getItem("toCart")){sessionStorage.removeItem("toCart");load().then(()=>show("cart"))}}}).then(()=>true,()=>false):Promise.resolve(false);
+async function lineAccount(){
+ if(!(await liffReady))return toast("ระบบ LINE Login ยังไม่พร้อม");
+ if(!liff.isLoggedIn())return liff.login({redirectUri:location.href.split("#")[0]});
+ if(confirm("ออกจากระบบ LINE?")){liff.logout();location.reload()}
+}
 function showMap(){
  if(!window.L)return;
  if(!map){map=L.map("map").setView([13.7563,100.5018],11);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap"}).addTo(map);map.on("click",e=>setPin(e.latlng.lat,e.latlng.lng))}
