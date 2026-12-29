@@ -343,6 +343,9 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
       <textarea id="newDesc" rows="3" placeholder="รายละเอียดสินค้า"></textarea>
       <input id="newImage" type="file" accept="image/*">
       <input id="newOptions" placeholder="ตัวเลือก คั่นด้วย ,">
+      <label style="font-size:12px;color:#aaa;display:block;margin-top:8px">หมวดหมู่</label>
+      <select id="newCategory" style="width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;border:1px solid #2a1a1a;background:#141010;color:#fff;font-size:15px;font-family:Kanit,sans-serif"></select>
+      <label class="agree" style="margin-top:8px"><input id="newPromo" type="checkbox"> ตั้งเป็นสินค้าโปรโมชั่น</label>
       <button class="full-btn" id="addBtn" onclick="addProduct()">เพิ่มสินค้า</button>
       <button class="full-btn" id="cancelBtn" onclick="resetForm()" hidden style="background:#333;margin-top:6px">ยกเลิกการแก้ไข</button>
     </div>
@@ -410,7 +413,7 @@ function show(v){
   ["shop","detail","cart","admin","promo","done"].forEach(i=>{if($(i))$(i).hidden=i!==v});
   if(v==="cart"){drawCart();showMap()}
   if(v==="promo")drawPromo();
-  if(v==="admin"){loadSettingsToForm();drawCatEdit()}
+  if(v==="admin"){loadSettingsToForm();drawCatEdit();fillCategorySelect()}
   scrollTo(0,0);
 }
 const LINE_URL="https://lin.ee/WuhtjZ6";
@@ -440,20 +443,54 @@ function applySettings(){
   drawCats();
 }
 
+let activeCategory = ""; // "" = ทั้งหมด
+
 function drawCats(){
   const cats = settings.categories || [];
-  $("catScroll").innerHTML = cats.map((c,i)=>`<button class="cat-chip ${i===0?"on":""}" onclick="filterCat(this,'${safe(c.keyword||"")}')">${safe(c.name)}</button>`).join("");
+  $("catScroll").innerHTML = cats.map((c,i)=>{
+    const key = c.name === "สินค้าทั้งหมด" || !c.keyword && i===0 ? "" : (c.name || "");
+    const on = (key === activeCategory) || (i===0 && !activeCategory);
+    return `<button class="cat-chip ${on?"on":""}" onclick="filterCat(this, '${safe(c.name||"")}')">${safe(c.name)}</button>`;
+  }).join("");
+  fillCategorySelect();
 }
-function filterCat(btn,q){
+function filterCat(btn, catName){
   document.querySelectorAll(".cat-chip").forEach(c=>c.classList.remove("on"));
   btn.classList.add("on");
-  $("search").value = q; $("search").hidden = true; render();
+  // หมวดแรกหรือชื่อ "สินค้าทั้งหมด" = แสดงทั้งหมด
+  const cats = settings.categories || [];
+  const isAll = !catName || catName === "สินค้าทั้งหมด" || (cats[0] && catName === cats[0].name && !(cats[0].keyword));
+  activeCategory = isAll ? "" : catName;
+  $("search").value = ""; $("search").hidden = true;
+  render();
   $("allTitle").scrollIntoView({behavior:"smooth"});
+}
+function fillCategorySelect(){
+  const sel = $("newCategory");
+  if(!sel) return;
+  const cats = (settings.categories || []).filter(c => c.name && c.name !== "สินค้าทั้งหมด");
+  sel.innerHTML = `<option value="">-- ไม่ระบุหมวด --</option>` +
+    cats.map(c => `<option value="${safe(c.name)}">${safe(c.name)}</option>`).join("");
 }
 
 function drawPromo(){
   $("pTitle").textContent = settings.promo_pill || "โปรโมชั่น";
   $("pText").textContent = settings.announcement || "";
+  const promoItems = items.filter(x => x.is_promo);
+  const box = $("promo").querySelector("[style*='border-radius:16px']") || $("promo");
+  let grid = $("promoGrid");
+  if(!grid){
+    grid = document.createElement("div");
+    grid.id = "promoGrid";
+    grid.className = "prod-grid";
+    grid.style.padding = "0";
+    grid.style.marginTop = "16px";
+    const wrap = $("promo").querySelector("div[style*='background:#141010']");
+    if(wrap) wrap.appendChild(grid);
+  }
+  grid.innerHTML = promoItems.length
+    ? promoItems.map(cardHTML).join("")
+    : `<p style="grid-column:1/-1;color:#888;text-align:center;padding:20px">ยังไม่มีสินค้าโปรโมชั่น<br><small>ตั้งค่าได้ที่จัดการร้าน → ติ๊ก “ตั้งเป็นสินค้าโปรโมชั่น”</small></p>`;
 }
 
 function save(){
@@ -565,14 +602,18 @@ async function load(){
 
 function cardHTML(x){
   const low = x.shop_stock>0 && x.shop_stock<=5;
+  let badges = "";
+  if(x.is_promo) badges += `<span class="badge" style="background:#e31c28;left:8px">โปร</span>`;
+  if(!sold(x)&&x.shop_stock<=5) badges += `<span class="badge" style="background:#b45309;${x.is_promo?"left:48px":"left:8px"}">เหลือ ${x.shop_stock}</span>`;
   return `<div class="prod-card ${sold(x)?"soldout":""}" onclick="openItem('${safe(x.id)}')">
     <div class="img-wrap">
       ${x.image_url?`<img src="${safe(x.image_url)}" alt="">`:`<div style="width:100%;height:100%;background:#1a1212"></div>`}
-      ${!sold(x)&&x.shop_stock<=5?`<span class="badge">เหลือ ${x.shop_stock}</span>`:""}
+      ${badges}
     </div>
     <div class="body">
       <div class="name">${safe(x.name)}</div>
       <div class="price">${baht(x.price)}</div>
+      ${x.category?`<div style="font-size:11px;color:#888;margin-top:2px">${safe(x.category)}</div>`:""}
       ${sold(x)?`<div class="stock" style="color:#ff555b">หมดแล้ว</div>`:`<div class="stock ${low?"low":""}">คงเหลือ ${x.shop_stock} ชิ้น</div>`}
       <span class="cta">${sold(x)?"หมดแล้ว":"เลือกซื้อ"}</span>
     </div>
@@ -580,7 +621,11 @@ function cardHTML(x){
 }
 function render(){
   const q = $("search").value.toLowerCase();
-  $("products").innerHTML = items.filter(x=>x.name.toLowerCase().includes(q)).map(cardHTML).join("") || `<p style="grid-column:1/-1;text-align:center;color:#888;padding:30px">ไม่พบสินค้า</p>`;
+  let list = items.filter(x => x.name.toLowerCase().includes(q));
+  if(activeCategory){
+    list = list.filter(x => (x.category || "") === activeCategory);
+  }
+  $("products").innerHTML = list.map(cardHTML).join("") || `<p style="grid-column:1/-1;text-align:center;color:#888;padding:30px">ไม่พบสินค้า</p>`;
 }
 
 function openItem(id){cur=find(id);chosen=null;qty=1;drawItem();show("detail")}
@@ -733,8 +778,8 @@ async function drawAdmin(){
   if(error)return toast("โหลดรายการไม่สำเร็จ");
   adminList=data||[];
   $("adminItems").innerHTML=adminList.map((x,i)=>`<div class="admin-row">
-    <span style="flex:1">${safe(x.name)} ${baht(x.price)}<br>
-      <small style="color:#888">สต๊อก ${x.shop_stock}${x.is_active?"":" · ปิดขาย"} · ลำดับ ${x.sort_order??i}</small>
+    <span style="flex:1">${safe(x.name)} ${baht(x.price)}${x.is_promo?' <span style="color:#e31c28;font-size:11px">โปร</span>':""}<br>
+      <small style="color:#888">สต๊อก ${x.shop_stock}${x.is_active?"":" · ปิดขาย"}${x.category?" · "+safe(x.category):""} · ลำดับ ${x.sort_order??i}</small>
     </span>
     <div class="actions">
       <button onclick="moveProduct('${safe(x.id)}',-1)" title="ขึ้น">↑</button>
@@ -765,13 +810,28 @@ async function moveProduct(id, dir){
 
 function editProduct(id){
   const x=adminList.find(p=>String(p.id)===id);if(!x)return;
-  editId=x.id;$("newName").value=x.name;$("newPrice").value=x.price;$("newDesc").value=x.description||"";$("newOptions").value=opts(x).join(",");$("newImage").value="";$("newStock").hidden=true;
-  $("addBtn").textContent="บันทึกการแก้ไข";$("cancelBtn").hidden=false;
+  editId=x.id;
+  $("newName").value=x.name;
+  $("newPrice").value=x.price;
+  $("newDesc").value=x.description||"";
+  $("newOptions").value=opts(x).join(",");
+  $("newImage").value="";
+  $("newStock").hidden=true;
+  fillCategorySelect();
+  $("newCategory").value = x.category || "";
+  $("newPromo").checked = !!x.is_promo;
+  $("addBtn").textContent="บันทึกการแก้ไข";
+  $("cancelBtn").hidden=false;
   $("newName").scrollIntoView({block:"center"});
 }
 function resetForm(){
-  editId=null;$("newStock").hidden=false;["newName","newPrice","newImage","newOptions","newDesc","newStock"].forEach(i=>$(i).value="");
-  $("addBtn").textContent="เพิ่มสินค้า";$("cancelBtn").hidden=true;
+  editId=null;
+  $("newStock").hidden=false;
+  ["newName","newPrice","newImage","newOptions","newDesc","newStock"].forEach(i=>$(i).value="");
+  if($("newCategory")) $("newCategory").value = "";
+  if($("newPromo")) $("newPromo").checked = false;
+  $("addBtn").textContent="เพิ่มสินค้า";
+  $("cancelBtn").hidden=true;
 }
 async function addProduct(){
   const name=$("newName").value.trim(),price=Number($("newPrice").value),file=$("newImage").files[0];
@@ -787,7 +847,13 @@ async function addProduct(){
       image_url=db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
     }
     const options=$("newOptions").value.split(",").map(s=>s.trim()).filter(Boolean);
-    const row={name,price,options};
+    const row={
+      name,
+      price,
+      options,
+      category: ($("newCategory")?.value || "").trim(),
+      is_promo: !!($("newPromo")?.checked)
+    };
     const description=$("newDesc").value.trim();
     if(editId||description)row.description=description;
     if(image_url)row.image_url=image_url;
