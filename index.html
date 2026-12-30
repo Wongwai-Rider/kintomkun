@@ -309,9 +309,7 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
   <label class="agree"><input type="radio" name="pay" value="qr"> สแกน QR</label>
   <div id="qrBox" hidden style="text-align:center;margin:10px 0">
     <p id="qrTotal" style="color:var(--gold);font-weight:600"></p>
-    <img id="qrImg" alt="QR" style="width:100%;max-width:280px;border-radius:12px">
-    <p style="font-size:12px;color:#888;margin:6px 0">โอนแล้วแนบสลิป</p>
-    <input id="slip" type="file" accept="image/*">
+    <p style="font-size:13px;color:#aaa">กดสั่งซื้อได้เลย เมื่อร้านรับออเดอร์และใส่ค่าส่งแล้ว จะส่ง QR ให้ทาง LINE</p>
   </div>
   <label class="agree"><input id="agree" type="checkbox"> ยืนยันว่าอายุ 18 ปีขึ้นไป และไม่ได้ตั้งครรภ์หรือให้นมบุตร</label>
   <button class="full-btn" onclick="sendOrder()">สั่งซื้อ</button>
@@ -319,6 +317,7 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
 </section>
 
 <section id="done" class="page" hidden></section>
+<section id="paypage" class="page" hidden></section>
 
 
 <!-- บัตรสะสมคะแนน -->
@@ -527,7 +526,7 @@ function show(v){
   $("tabPromo").classList.toggle("on",v==="promo");
   $("tabCart").classList.toggle("on",v==="cart");
   if(v!=="shop")$("search").hidden=true;
-  ["shop","detail","cart","admin","promo","done","points","stamps"].forEach(i=>{if($(i))$(i).hidden=i!==v});
+  ["shop","detail","cart","admin","promo","done","paypage","points","stamps"].forEach(i=>{if($(i))$(i).hidden=i!==v});
   // โชว์ bottom nav เฉพาะโหมดลูกค้า
   const tabs = $("tabs");
   if(tabs) tabs.style.display = (v==="admin" && !$("manage")?.hidden) ? "none" : "";
@@ -877,7 +876,7 @@ async function shrink(file){
   c.width=img.width*k;c.height=img.height*k;c.getContext("2d").drawImage(img,0,0,c.width,c.height);
   return c.toDataURL("image/jpeg",0.8).split(",")[1];
 }
-document.querySelectorAll("[name=pay]").forEach(r=>r.onchange=()=>{$("qrBox").hidden=r.value!=="qr";$("qrImg").src=QR_IMAGE});
+document.querySelectorAll("[name=pay]").forEach(r=>r.onchange=()=>{$("qrBox").hidden=r.value!=="qr"});
 
 async function sendOrder(){
   if(!(await liffReady))return toast("ระบบ LINE Login ยังไม่พร้อม");
@@ -887,13 +886,10 @@ async function sendOrder(){
   const phone=$("phone").value.replace(/\D/g,"");
   if(!cart.length||!/^0\d{8,9}$/.test(phone)||!pos)return toast("เลือกสินค้า ใส่เบอร์โทร และปักหมุดก่อน");
   if(!$("agree").checked)return toast("กรุณาติ๊กยืนยันก่อนสั่งซื้อ");
-  const pay=document.querySelector("[name=pay]:checked").value,file=$("slip").files[0];
-  if(pay==="qr"&&!file)return toast("กรุณาสแกนจ่ายและแนบสลิปก่อน");
+  const pay=document.querySelector("[name=pay]:checked").value;
   if(sending)return;sending=true;
-  let slip;
-  if(pay==="qr"){try{slip=await shrink(file)}catch(e){sending=false;return toast("เปิดรูปสลิปไม่ได้")}}
   const points_used = Math.max(0, Math.floor(Number($("usePoints")?.value)||0));
-  const {data,error}=await db.functions.invoke("line-order",{body:{idToken:liff.getIDToken(),phone,note:$("note").value.trim(),pay,slip,...pos,points_used,items:cart.map(c=>({id:c.id,option:c.option,qty:c.qty}))}});
+  const {data,error}=await db.functions.invoke("line-order",{body:{idToken:liff.getIDToken(),phone,note:$("note").value.trim(),pay,...pos,points_used,items:cart.map(c=>({id:c.id,option:c.option,qty:c.qty}))}});
   sending=false;
   if(error){
     const res=await error.context?.json?.().catch(()=>null),code=res?.error;
@@ -902,15 +898,60 @@ async function sendOrder(){
     if(code==="stock"){load();return toast("สินค้าบางรายการหมด กรุณาปรับตะกร้า")}
     return toast("สั่งซื้อไม่สำเร็จ กรุณาติดต่อร้านทาง LINE");
   }
-  cart=[];save();drawCart();$("slip").value="";load();
+  cart=[];save();drawCart();load();
   $("done").innerHTML=`<div style="text-align:center;padding:20px 0">
     <h2 style="font-size:22px;margin-bottom:12px">✅ สั่งซื้อสำเร็จ</h2>
     <p>ออเดอร์ ${safe(data.number)}<br>ยอดชำระ <b style="color:var(--gold)">${baht(data.total)}</b></p>
-    <p style="margin:10px 0;color:#aaa">${pay==="qr"?"ได้รับสลิปแล้ว ร้านจะตรวจยอดก่อนจัดส่ง":"ชำระเงินปลายทางเมื่อรับสินค้า"}</p>
+    <p style="margin:10px 0;color:#aaa">${pay==="qr"?"รอร้านใส่ค่าส่งและรับออเดอร์ แล้วจะส่ง QR ให้ทาง LINE":"ชำระเงินปลายทางเมื่อรับสินค้า"}</p>
     ${data.notified?"":"<p style='color:#ff6b70'>ระบบแจ้งร้านขัดข้อง กรุณาติดต่อ LINE</p>"}
     <button class="full-btn" onclick="go('shop')">กลับหน้าร้าน</button>
   </div>`;
   show("done");
+}
+
+/* ===== จ่าย QR หลังร้านรับออเดอร์ ===== */
+const payId=Number(new URLSearchParams(location.search).get("pay"))||0;
+async function paySlip(body){
+  const {data,error}=await db.functions.invoke("pay-slip",{body});
+  if(error){const r=await error.context?.json?.().catch(()=>null);return {error:r?.error||"fail"}}
+  return data;
+}
+async function openPay(){
+  show("paypage");
+  const box=$("paypage");
+  if(!(await liffReady))return box.textContent="ระบบ LINE Login ยังไม่พร้อม";
+  if(!liff.isLoggedIn())return liff.login({redirectUri:location.href.split("#")[0]});
+  if(renewIfExpired("paypage"))return;
+  box.textContent="กำลังโหลด...";
+  const d=await paySlip({action:"info",idToken:liff.getIDToken(),order_id:payId});
+  if(d.error)return box.textContent="เปิดออเดอร์ไม่ได้ กรุณาใช้บัญชี LINE ที่สั่งซื้อ หรือติดต่อร้าน";
+  const wait=d.status!=="accepted";
+  box.innerHTML=`<div style="text-align:center;padding:16px 0">
+    <h2>ออเดอร์ #${String(payId).padStart(7,"0")}</h2>
+    <p>สินค้า ${baht(d.total)} · ค่าส่ง ${wait?"รอร้านแจ้ง":baht(d.shipping_fee)}</p>
+    ${d.status==="cancelled"?"<p>ออเดอร์นี้ถูกยกเลิก</p>":wait?'<p>รอร้านรับออเดอร์</p><button class="full-btn" onclick="openPay()">ตรวจอีกครั้ง</button>':d.paid?"<p>ได้รับสลิปแล้ว ร้านจะตรวจยอดก่อนจัดส่ง</p>":`
+    <p style="font-size:24px;color:var(--gold);font-weight:700">ยอดโอน ${baht(d.grand)}</p>
+    <img src="${QR_IMAGE}" alt="QR" style="width:100%;max-width:280px;border-radius:12px">
+    <p>โอนแล้วแนบสลิป</p>
+    <input id="paySlipFile" type="file" accept="image/*">
+    <button class="full-btn" id="paySlipBtn" onclick="sendSlip()">อัปโหลดสลิป</button>`}
+    <button class="full-btn" onclick="go('shop')">กลับหน้าร้าน</button></div>`;
+}
+async function sendSlip(){
+  const file=$("paySlipFile").files[0];
+  if(!file)return toast("กรุณาเลือกรูปสลิป");
+  if(renewIfExpired("paypage"))return;
+  let slip;
+  try{slip=await shrink(file)}catch(e){return toast("เปิดรูปสลิปไม่ได้")}
+  $("paySlipBtn").disabled=true;
+  const d=await paySlip({action:"upload",idToken:liff.getIDToken(),order_id:payId,slip});
+  if(d.error){$("paySlipBtn").disabled=false;return toast("อัปโหลดไม่สำเร็จ กรุณาลองใหม่หรือติดต่อร้าน")}
+  openPay();
+}
+async function viewSlip(id){
+  const d=await paySlip({action:"view",order_id:id});
+  if(d.error)return toast("เปิดสลิปไม่ได้");
+  $("slipView_"+id).innerHTML=`<img src="${safe(d.url)}" alt="สลิป" style="width:100%;max-width:300px;margin-top:8px;border-radius:8px">`;
 }
 
 /* ===== Admin Orders ===== */
@@ -1024,6 +1065,7 @@ function renderOrdersList(){
     📍 ดูหมุดบนแผนที่</a><br>`:""}
   <b>หมายเหตุ:</b> ${safe(o.note||"-")}<br>
   <b>ชำระ:</b> ${o.pay==="qr"?"สแกน QR":"ปลายทาง"}
+  ${o.pay!=="qr"?"":o.slip_path?`<div id="slipView_${o.id}"><button onclick="viewSlip(${o.id})" style="padding:10px 14px;border-radius:10px;border:0;background:#ffc94a;color:#111;font-weight:600">ดูสลิป</button></div>`:`<div style="color:#888">ยังไม่มีสลิป</div>`}
 </div>`;
 
     return `<button class="order-toggle" onclick="this.nextElementSibling.classList.toggle('open')">
@@ -1471,6 +1513,7 @@ async function savePopup(){
   $("popImg").value="";$("popNoImg").checked=false;toast("บันทึก Popup แล้ว");
 }
 loadPopup();
+if(payId)openPay();
 db.auth.getSession().then(r=>session(!!r.data.session));
 save();
 load();
