@@ -165,6 +165,7 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
 
@@ -358,6 +359,11 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
   </div>
 
   <div id="manage" hidden>
+<div style="margin:10px 0;padding:12px;border:1px solid #333;border-radius:10px">
+  <label>เบอร์ PromptPay ของร้าน</label>
+  <input id="ppId" inputmode="numeric" placeholder="08xxxxxxxx">
+  <button class="full-btn" onclick="savePP()">บันทึก PromptPay</button>
+</div>
     <!-- เมนูหลักผู้จัดการ -->
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px">
       <button class="admin-nav on" data-panel="orders" onclick="showAdminPanel('orders')" style="padding:14px 8px;border-radius:12px;background:#1a1212;border:1px solid #e31c28;color:#fff;font-size:13px;font-weight:600">
@@ -929,13 +935,14 @@ async function openPay(){
   box.innerHTML=`<div style="text-align:center;padding:16px 0">
     <h2>ออเดอร์ #${String(payId).padStart(7,"0")}</h2>
     <p>สินค้า ${baht(d.total)} · ค่าส่ง ${wait?"รอร้านแจ้ง":baht(d.shipping_fee)}</p>
-    ${d.status==="cancelled"?"<p>ออเดอร์นี้ถูกยกเลิก</p>":wait?'<p>รอร้านรับออเดอร์</p><button class="full-btn" onclick="openPay()">ตรวจอีกครั้ง</button>':d.paid?"<p>ได้รับสลิปแล้ว ร้านจะตรวจยอดก่อนจัดส่ง</p>":`
+    ${d.status==="cancelled"?"<p>ออเดอร์นี้ถูกยกเลิก</p>":wait?'<p>รอร้านรับออเดอร์</p><button class="full-btn" onclick="openPay()">ตรวจอีกครั้ง</button>':d.paid_at?"<p>✅ ร้านยืนยันการชำระเงินแล้ว</p>":d.paid?"<p>ได้รับสลิปแล้ว ร้านจะตรวจยอดก่อนจัดส่ง</p>":`
     <p style="font-size:24px;color:var(--gold);font-weight:700">ยอดโอน ${baht(d.grand)}</p>
-    <img src="${QR_IMAGE}" alt="QR" style="width:100%;max-width:280px;border-radius:12px">
+    <div id="ppQr" style="background:#fff;padding:14px;width:248px;margin:10px auto;border-radius:12px"></div>
     <p>โอนแล้วแนบสลิป</p>
     <input id="paySlipFile" type="file" accept="image/*">
     <button class="full-btn" id="paySlipBtn" onclick="sendSlip()">อัปโหลดสลิป</button>`}
     <button class="full-btn" onclick="go('shop')">กลับหน้าร้าน</button></div>`;
+  if($("ppQr"))drawPP(d.grand);
 }
 async function sendSlip(){
   const file=$("paySlipFile").files[0];
@@ -952,6 +959,38 @@ async function viewSlip(id){
   const d=await paySlip({action:"view",order_id:id});
   if(d.error)return toast("เปิดสลิปไม่ได้");
   $("slipView_"+id).innerHTML=`<img src="${safe(d.url)}" alt="สลิป" style="width:100%;max-width:300px;margin-top:8px;border-radius:8px">`;
+}
+
+/* ===== PromptPay ===== */
+function ppPayload(id,amount){
+  const f=(t,v)=>t+String(v.length).padStart(2,"0")+v;
+  const acc=id.length===10?f("01","0066"+id.slice(1)):f("02",id);
+  const data="000201010212"+f("29",f("00","A000000677010111")+acc)+"5802TH5303764"+f("54",Number(amount).toFixed(2))+"6304";
+  let c=0xFFFF;
+  for(const ch of data){c^=ch.charCodeAt(0)<<8;for(let i=0;i<8;i++)c=(c&0x8000?(c<<1)^0x1021:c<<1)&0xFFFF}
+  return data+c.toString(16).toUpperCase().padStart(4,"0");
+}
+async function drawPP(amount){
+  const {data}=await db.from("shop_settings").select("promptpay").eq("id",1).maybeSingle();
+  if(!data?.promptpay||!window.QRCode)return $("ppQr").innerHTML='<p style="color:#111">สร้าง QR ไม่ได้ กรุณาติดต่อร้าน</p>';
+  $("ppQr").innerHTML="";
+  new QRCode($("ppQr"),{text:ppPayload(data.promptpay,amount),width:220,height:220,correctLevel:QRCode.CorrectLevel.M});
+}
+async function loadPP(){
+  const {data}=await db.from("shop_settings").select("promptpay").eq("id",1).maybeSingle();
+  if($("ppId"))$("ppId").value=data?.promptpay||"";
+}
+async function savePP(){
+  const v=$("ppId").value.replace(/\D/g,"");
+  if(!/^(0\d{9}|\d{13})$/.test(v))return toast("ใส่เบอร์มือถือ 10 หลัก");
+  const {data,error}=await db.from("shop_settings").update({promptpay:v}).eq("id",1).select("id");
+  toast(error||!data.length?"บันทึกไม่สำเร็จ":"บันทึก PromptPay แล้ว");
+}
+async function confirmPaid(id){
+  if(!confirm("ตรวจเงินเข้าบัญชีแล้วใช่ไหม"))return;
+  const d=await paySlip({action:"confirm",order_id:id});
+  if(d.error)return toast("ยืนยันไม่สำเร็จ");
+  toast("ยืนยันการชำระแล้ว");drawOrders();
 }
 
 /* ===== Admin Orders ===== */
@@ -1066,6 +1105,7 @@ function renderOrdersList(){
   <b>หมายเหตุ:</b> ${safe(o.note||"-")}<br>
   <b>ชำระ:</b> ${o.pay==="qr"?"สแกน QR":"ปลายทาง"}
   ${o.pay!=="qr"?"":o.slip_path?`<div id="slipView_${o.id}"><button onclick="viewSlip(${o.id})" style="padding:10px 14px;border-radius:10px;border:0;background:#ffc94a;color:#111;font-weight:600">ดูสลิป</button></div>`:`<div style="color:#888">ยังไม่มีสลิป</div>`}
+  ${o.pay!=="qr"?"":o.paid_at?'<div style="color:#4ade80;font-weight:700">✅ ยืนยันการชำระแล้ว</div>':o.status==="accepted"?`<button onclick="confirmPaid(${o.id})" style="margin-top:8px;padding:12px;width:100%;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:600">ยืนยันการชำระเงิน</button>`:""}
 </div>`;
 
     return `<button class="order-toggle" onclick="this.nextElementSibling.classList.toggle('open')">
@@ -1514,6 +1554,7 @@ async function savePopup(){
 }
 loadPopup();
 if(payId)openPay();
+loadPP();
 db.auth.getSession().then(r=>session(!!r.data.session));
 save();
 load();
