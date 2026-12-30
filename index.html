@@ -184,7 +184,7 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
   <div class="drawer-head">
     <button class="close" onclick="drawer(false)">✕</button>
     <div class="drawer-welcome">
-      <div class="avatar">🍵</div>
+      <div class="avatar" id="avatar">🍵</div>
       <div class="info">
         <b>ยินดีต้อนรับ</b>
         <small id="drawerUser">เข้าสู่ระบบเพื่อสั่งซื้อ</small>
@@ -817,6 +817,10 @@ const liffReady=LIFF_ID&&window.liff?liff.init({liffId:LIFF_ID}).then(()=>{
   if(liff.isLoggedIn()){
     const name=(liff.getDecodedIDToken()?.name||"บัญชี LINE").slice(0,12);
     $("drawerUser").textContent=name;
+    const pic=liff.getDecodedIDToken()?.picture;
+    if(pic)$("avatar").innerHTML=`<img src="${safe(pic)}" alt="" style="width:100%;height:100%;border-radius:14px;object-fit:cover">`;
+    const back=sessionStorage.getItem("back");
+    if(back){sessionStorage.removeItem("back");load().then(()=>show(back))}
     $("drawerLoginBtn").textContent="ออกจากระบบ";
     $("authLoginBtn").textContent=name;
     $("who").textContent="สั่งในชื่อ LINE: "+name;
@@ -826,6 +830,14 @@ const liffReady=LIFF_ID&&window.liff?liff.init({liffId:LIFF_ID}).then(()=>{
   }
 }).then(()=>true,()=>false):Promise.resolve(false);
 
+// ID token ของ LINE หมดอายุได้ทั้งที่ยังล็อกอินอยู่ จึงต่ออายุให้เองเมื่อจำเป็น
+function renewIfExpired(page){
+  if((liff.getDecodedIDToken()?.exp||0)*1000>Date.now()+60000)return false;
+  if(Date.now()-Number(sessionStorage.getItem("renewed")||0)<60000)return false;
+  sessionStorage.setItem("renewed",Date.now());sessionStorage.setItem("back",page);
+  liff.logout();liff.login({redirectUri:location.href.split("#")[0]});
+  return true;
+}
 async function lineAccount(){
   if(!(await liffReady))return toast("ระบบ LINE Login ยังไม่พร้อม");
   if(!liff.isLoggedIn())return liff.login({redirectUri:location.href.split("#")[0]});
@@ -853,6 +865,7 @@ document.querySelectorAll("[name=pay]").forEach(r=>r.onchange=()=>{$("qrBox").hi
 async function sendOrder(){
   if(!(await liffReady))return toast("ระบบ LINE Login ยังไม่พร้อม");
   if(!liff.isLoggedIn()){sessionStorage.setItem("toCart","1");return liff.login({redirectUri:location.href.split("#")[0]})}
+  if(renewIfExpired("cart"))return;
   if(!liff.getIDToken())return $("who").textContent="เข้าสู่ระบบไม่สำเร็จ";
   const phone=$("phone").value.replace(/\D/g,"");
   if(!cart.length||!/^0\d{8,9}$/.test(phone)||!pos)return toast("เลือกสินค้า ใส่เบอร์โทร และปักหมุดก่อน");
@@ -1359,6 +1372,7 @@ async function loadCards(){
   const {data,error}=await db.from("shop_cards").select("*").eq("is_active",true).order("id");
   if(error)return box.textContent="โหลดบัตรไม่สำเร็จ";
   cardRows=data;let mine={},problem="",login=(await liffReady)&&liff.isLoggedIn();
+  if(login&&renewIfExpired("stamps"))return;
   if(login){const r=await db.functions.invoke("rapid-responder",{body:{idToken:liff.getIDToken()}});if(r.error){const s=r.error.context?.status;problem=s===401?"การเข้าสู่ระบบหมดอายุ กดปุ่มบัญชีด้านบนเพื่อออกจากระบบ แล้วเข้าใหม่":s===404?"ยังไม่ได้ Deploy ฟังก์ชัน shop-cards":"โหลดดาวไม่สำเร็จ (รหัส "+(s||"เชื่อมต่อไม่ได้")+")"}else mine=r.data.cards||{}}
   box.innerHTML=(problem?`<p style="color:#ff6b70">${safe(problem)}</p>`:"")+(login?"":'<button class="full-btn" onclick="lineAccount()">เข้าสู่ระบบ LINE เพื่อดูดาวของคุณ</button>')+data.map((c,k)=>{
     const n=mine[c.id]||0;
