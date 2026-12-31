@@ -166,6 +166,8 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b0d0e">
 </head>
 <body>
 
@@ -202,7 +204,6 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
     <button class="drawer-item" onclick="go('points');drawer(false)"><span class="ico">⭐</span> บัตรสะสมคะแนน <span class="chev">›</span></button>
     <button class="drawer-item" onclick="go('stamps');drawer(false)"><span class="ico">🎫</span> บัตรสะสมแต้ม <span class="chev">›</span></button>
     <button class="drawer-item" onclick="openLine()"><span class="ico">💬</span> ติดต่อ LINE <span class="chev">›</span></button>
-    <button class="drawer-item" onclick="go('admin');drawer(false)"><span class="ico">🔐</span> ผู้จัดการร้าน <span class="chev">›</span></button>
   </div>
 </aside>
 
@@ -1597,7 +1598,7 @@ async function savePopup(){
 loadPopup();
 if(payId)openPay();
 loadPP();
-db.auth.getSession().then(r=>session(!!r.data.session));
+
 save();
 load();
 </script>
