@@ -1847,5 +1847,78 @@ walk(document.body);
 new MutationObserver(ms=>ms.forEach(m=>m.type==="characterData"?swap(m.target):m.addedNodes.forEach(walk))).observe(document.body,{childList:true,subtree:true,characterData:true});
 })();
 </script>
+<style>
+.fly{position:fixed;z-index:100;border-radius:14px;object-fit:cover;background:#d71f2a;pointer-events:none}
+.bump{animation:bump .5s ease}
+@keyframes bump{30%{transform:scale(1.35) rotate(-8deg)}60%{transform:scale(.9) rotate(5deg)}}
+.stampgrid svg.got{animation:pop .5s cubic-bezier(.2,1.8,.4,1) backwards}
+@keyframes pop{from{transform:scale(0) rotate(-180deg)}}
+.boom{position:fixed;z-index:100;width:8px;height:8px;border-radius:2px;pointer-events:none}
+#openBadge{display:block;width:max-content;margin:4px auto;padding:4px 14px;border-radius:20px;font-size:13px;font-weight:600;border:1px solid}
+</style>
+<script>
+/* สินค้าบินลงตะกร้า */
+const addOrig=addToCart;
+window.addToCart=function(){
+  const count=()=>cart.reduce((n,x)=>n+x.qty,0),before=count();
+  const img=$("detail")?.querySelector("img"),r=img?.getBoundingClientRect(),src=img?.src;
+  const out=addOrig.apply(this,arguments);
+  if(count()>before)fly(r,src);
+  return out;
+};
+function fly(r,src){
+  const target=[$("tabCart"),$("count2")?.parentElement].find(e=>e&&e.offsetParent!==null||e?.getClientRects().length);
+  if(!target)return;
+  const t=target.getBoundingClientRect(),from=r&&r.width?r:{left:innerWidth/2-40,top:innerHeight/2-40,width:80,height:80};
+  const el=document.createElement(src?"img":"i"),size=Math.min(from.width,120);
+  if(src)el.src=src;el.className="fly";
+  const x=from.left+from.width/2-size/2,y=Math.max(0,from.top+from.height/2-size/2);
+  el.style.cssText=`left:${x}px;top:${y}px;width:${size}px;height:${size}px`;
+  document.body.append(el);
+  const dx=t.left+t.width/2-x-size/2,dy=t.top+t.height/2-y-size/2;
+  el.animate([{transform:"none"},{transform:`translate(${dx*.5}px,${Math.min(dy*.5,0)-90}px) scale(.6) rotate(15deg)`,offset:.45},{transform:`translate(${dx}px,${dy}px) scale(.12) rotate(40deg)`,opacity:.6}],{duration:750,easing:"ease-in"})
+    .onfinish=()=>{el.remove();target.classList.remove("bump");void target.offsetWidth;target.classList.add("bump")};
+}
+/* ดาวเด้งและพลุ */
+const cardsOrig=loadCards;
+window.loadCards=async function(){
+  await cardsOrig();
+  document.querySelectorAll("#cardList svg.got").forEach((e,i)=>e.style.animationDelay=i*.09+"s");
+  if($("cardList").textContent.includes("ครบแล้ว"))setTimeout(boom,600);
+};
+function boom(){
+  for(let i=0;i<60;i++){
+    const p=document.createElement("i");p.className="boom";
+    p.style.cssText=`left:50%;top:40%;background:${["#ffc94a","#ff4b55","#fff","#4ade80"][i%4]}`;
+    document.body.append(p);
+    const a=Math.random()*6.28,d=60+Math.random()*150;
+    p.animate([{transform:"none",opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+90}px) rotate(${Math.random()*720}deg)`,opacity:0}],{duration:900+Math.random()*600,easing:"cubic-bezier(.1,.7,.4,1)"}).onfinish=()=>p.remove();
+  }
+}
+/* ร้านเปิด/ปิด (เวลาไทย) */
+let hours=null;
+function isOpen(){
+  if(!hours)return true;
+  if(hours.shop_closed)return false;
+  const {open_time:o,close_time:c}=hours;
+  if(!o||!c||o===c)return true;
+  const now=new Date(Date.now()+7*3600e3).toISOString().slice(11,16);
+  return o<c?now>=o&&now<c:now>=o||now<c;
+}
+function drawOpen(){
+  if(!hours)return;
+  const on=isOpen(),b=$("openBadge"),time=hours.open_time&&hours.close_time?` · ${hours.open_time}-${hours.close_time} น.`:"";
+  b.textContent=(on?"🟢 ร้านเปิด":"🔴 ร้านปิด")+time;b.style.color=on?"#4ade80":"#ff6b74";
+}
+document.querySelector(".marq").insertAdjacentHTML("afterend",'<span id="openBadge" hidden></span>');
+const readHours=async()=>{const r=await db.from("shop_settings").select("open_time,close_time,shop_closed").eq("id",1).maybeSingle();if(r.data){hours=r.data;$("openBadge").hidden=false;drawOpen()}};
+readHours();setInterval(readHours,60000);
+const sendOrig=sendOrder;
+window.sendOrder=async function(){
+  await readHours();
+  if(!isOpen())return toast("ร้านปิดอยู่ กรุณาสั่งในเวลาทำการ");
+  return sendOrig.apply(this,arguments);
+};
+</script>
 </body>
 </html>

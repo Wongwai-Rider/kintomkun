@@ -363,6 +363,12 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
   </div>
 
   <div id="manage" hidden>
+<div style="margin:10px 0;padding:12px;border:1px solid #333;border-radius:10px">
+  <b>เวลาทำการร้าน</b>
+  <label>เปิด<input id="hOpen" type="time"></label><label>ปิด<input id="hClose" type="time"></label>
+  <label><input type="checkbox" id="hShut" style="width:auto"> ปิดร้านชั่วคราว</label>
+  <button class="full-btn" onclick="saveHours()">บันทึกเวลา</button>
+</div>
 <details style="margin:10px 0;padding:12px;border:1px solid #333;border-radius:10px" ontoggle="if(this.open)loadCp()">
 <summary>🎟️ คูปองและโค้ดส่วนลด</summary>
 <input id="cTitle" placeholder="ชื่อคูปอง"><input id="cMsg" placeholder="ข้อความ/เงื่อนไขที่ลูกค้าเห็น">
@@ -1642,6 +1648,11 @@ async function addCp(){
   const {error}=await db.from("shop_coupons").insert({title:v("cTitle"),message:v("cMsg"),kind:t==="free_ship"||t==="ship"?"ship":"item",type:t,value,min_total:num("cMin")||0,product_id:v("cProd")||null,code,max_uses:num("cMax"),start_at:date("cStart"),end_at:date("cEnd"),new_only:$("cNew").checked,collectible:$("cShow").checked});
   if(error)return toast("สร้างไม่สำเร็จ: "+error.message);
   toast("สร้างคูปองแล้ว");loadCp();
+}
+db.from("shop_settings").select("open_time,close_time,shop_closed").eq("id",1).maybeSingle().then(({data})=>{if(data){$("hOpen").value=data.open_time||"";$("hClose").value=data.close_time||"";$("hShut").checked=data.shop_closed}});
+async function saveHours(){
+  const {data,error}=await db.from("shop_settings").update({open_time:$("hOpen").value,close_time:$("hClose").value,shop_closed:$("hShut").checked}).eq("id",1).select("id");
+  toast(error||!data.length?"บันทึกไม่สำเร็จ":"บันทึกเวลาแล้ว");
 }
 async function saveMusic(){
   const file=$("musicFile").files[0];
