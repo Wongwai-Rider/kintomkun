@@ -363,6 +363,24 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
   </div>
 
   <div id="manage" hidden>
+<details style="margin:10px 0;padding:12px;border:1px solid #333;border-radius:10px" ontoggle="if(this.open)loadCp()">
+<summary>🎟️ คูปองและโค้ดส่วนลด</summary>
+<input id="cTitle" placeholder="ชื่อคูปอง"><input id="cMsg" placeholder="ข้อความ/เงื่อนไขที่ลูกค้าเห็น">
+<select id="cType"><option value="baht">ลดค่าสินค้า (บาท)</option><option value="percent">ลดค่าสินค้า (%)</option><option value="free_ship">ส่งฟรี</option><option value="ship">ลดค่าส่ง (บาท)</option></select>
+<input id="cValue" type="number" placeholder="จำนวนที่ลด (ส่งฟรีไม่ต้องใส่)">
+<input id="cMin" type="number" placeholder="ยอดซื้อขั้นต่ำ (ว่าง = ไม่มี)">
+<select id="cProd"><option value="">ใช้กับทุกสินค้า</option></select>
+<input id="cCode" placeholder="โค้ด (ว่าง = ไม่ต้องมีโค้ด)">
+<input id="cMax" type="number" placeholder="จำกัดจำนวนครั้งรวม (ว่าง = ไม่จำกัด)">
+<label>เริ่มแจก<input id="cStart" type="datetime-local"></label><label>หมดอายุ<input id="cEnd" type="datetime-local"></label>
+<label><input type="checkbox" id="cNew" style="width:auto"> เฉพาะลูกค้าใหม่</label>
+<label><input type="checkbox" id="cShow" style="width:auto" checked> แสดงให้ลูกค้ากดเก็บ</label>
+<button class="full-btn" onclick="addCp()">สร้างคูปอง</button><div id="cAll"></div></details>
+<div style="margin:10px 0;padding:12px;border:1px solid #333;border-radius:10px">
+  <label>เพลงพื้นหลังหน้าร้าน (MP3 ไม่เกิน 5 MB)</label>
+  <input id="musicFile" type="file" accept="audio/*">
+  <button class="full-btn" onclick="saveMusic()">อัปโหลดเพลง</button>
+</div>
 <div style="margin:10px 0;padding:12px;border:1px solid #333;border-radius:10px">
   <label>เบอร์ PromptPay ของร้าน</label>
   <input id="ppId" inputmode="numeric" placeholder="08xxxxxxxx">
@@ -1134,7 +1152,7 @@ function renderOrdersList(){
 
   ${isNew?`<div style="margin:10px 0">
     <label style="font-size:12px;color:#aaa">ค่าส่ง (บาท) — กรอกแล้วกดรับออเดอร์ แจ้งลูกค้าทันที</label>
-    <input id="shipInput_${o.id}" type="number" min="0" step="1" value="${ship||""}" placeholder="เช่น 50"
+    <input id="shipInput_${o.id}" type="number" min="0" step="1" value="${o.raw_fee??(ship||"")}" placeholder="เช่น 50"
       style="width:100%;padding:10px;margin-top:4px;border-radius:8px;border:1px solid #2a1a1a;background:#141010;color:#fff;font-size:14px">
   </div>
   <div style="display:flex;gap:8px;margin:10px 0">
@@ -1607,5 +1625,34 @@ load();
 <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round"><path d="M4 4h16v13h-6l-4 4v-4H4z"/></svg>
 <span id="floatText" style="display:block;font-size:10px;font-weight:700"></span>
 <b id="floatCount" style="position:absolute;top:-4px;right:-4px;background:#c01820;color:#fff;border-radius:12px;padding:1px 7px;font-size:12px"></b></button>
+<script>
+async function loadCp(){
+  const p=await db.from("products").select("id,name");
+  $("cProd").innerHTML='<option value="">ใช้กับทุกสินค้า</option>'+(p.data||[]).map(x=>`<option value="${safe(x.id)}">${safe(x.name)}</option>`).join("");
+  const r=await db.from("shop_coupons").select("*").order("id",{ascending:false});
+  $("cAll").innerHTML=(r.data||[]).map(c=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #333"><span>${safe(c.title)}${c.code?" ["+safe(c.code)+"]":""}</span><button onclick="cpToggle(${c.id},${!c.active})">${c.active?"ปิดใช้":"เปิดใช้"}</button></div>`).join("");
+}
+async function cpToggle(id,active){await db.from("shop_coupons").update({active}).eq("id",id);loadCp()}
+async function addCp(){
+  const v=id=>$(id).value.trim(),num=id=>v(id)?Number(v(id)):null,date=id=>v(id)?new Date(v(id)).toISOString():null;
+  const t=v("cType"),value=num("cValue")||0,code=v("cCode").toUpperCase()||null;
+  if(!v("cTitle")||(t!=="free_ship"&&!(value>0)))return toast("ใส่ชื่อและจำนวนที่ลด");
+  if(t==="percent"&&value>100)return toast("ส่วนลดเกิน 100% ไม่ได้");
+  if(!code&&!$("cShow").checked)return toast("ต้องมีโค้ด หรือให้ลูกค้ากดเก็บ");
+  const {error}=await db.from("shop_coupons").insert({title:v("cTitle"),message:v("cMsg"),kind:t==="free_ship"||t==="ship"?"ship":"item",type:t,value,min_total:num("cMin")||0,product_id:v("cProd")||null,code,max_uses:num("cMax"),start_at:date("cStart"),end_at:date("cEnd"),new_only:$("cNew").checked,collectible:$("cShow").checked});
+  if(error)return toast("สร้างไม่สำเร็จ: "+error.message);
+  toast("สร้างคูปองแล้ว");loadCp();
+}
+async function saveMusic(){
+  const file=$("musicFile").files[0];
+  if(!file||file.size>5*1024*1024)return toast("เลือกไฟล์เพลงไม่เกิน 5 MB");
+  const path="music-"+Date.now()+".mp3";
+  const up=await db.storage.from("product-images").upload(path,file,{contentType:file.type||"audio/mpeg"});
+  if(up.error)return toast("อัปโหลดไม่สำเร็จ: "+up.error.message);
+  const music_url=db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+  const {data,error}=await db.from("shop_settings").update({music_url}).eq("id",1).select("id");
+  toast(error||!data.length?"บันทึกไม่สำเร็จ":"ตั้งเพลงแล้ว");
+}
+</script>
 </body>
 </html>
