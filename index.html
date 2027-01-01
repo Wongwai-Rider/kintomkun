@@ -426,17 +426,10 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
         <textarea id="newDesc" rows="3" placeholder="รายละเอียดสินค้า"></textarea>
         <input id="newImage" type="file" accept="image/*">
         <input id="newStarTiers" placeholder="ดาวสะสม เช่น 1=1,3=2 (ว่าง = ชิ้นละ 1 ดาว)">
-        <input id="newOptions" placeholder="ตัวเลือก คั่นด้วย ,">
+        <input id="newOptions" placeholder="ตัวเลือก เช่น หวาน=45,เปรี้ยว (ไม่ใส่ราคา=ราคาปกติ)">
         <label style="font-size:12px;color:#aaa;display:block;margin-top:8px">หมวดหมู่</label>
         <select id="newCategory" style="width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;border:1px solid #2a1a1a;background:#141010;color:#fff;font-size:15px;font-family:Kanit,sans-serif"></select>
-        <label style="font-size:12px;color:#aaa;display:block;margin-top:8px">ราคาซื้อยกเซ็ต (ไม่บังคับ)</label>
-        <div style="display:flex;gap:8px;align-items:center">
-          <input id="newBulkQty" type="number" min="2" placeholder="จำนวน เช่น 3" style="flex:1">
-          <span style="color:#888;font-size:13px;white-space:nowrap">ชิ้น =</span>
-          <input id="newBulkPrice" type="number" min="0" placeholder="ราคา เช่น 100" style="flex:1">
-          <span style="color:#888;font-size:13px">บาท</span>
-        </div>
-        <p style="font-size:11px;color:#888;margin:4px 0 8px">เช่น ชิ้นละ 40 บาท · ตั้ง 3 ชิ้น = 100 บาท</p>
+        <input id="newTiers" placeholder="ราคายกเซ็ต เช่น 3=100,6=180 (ไม่บังคับ)">
         <label class="agree" style="margin-top:8px"><input id="newPromo" type="checkbox"> ตั้งเป็นสินค้าโปรโมชั่น</label>
         <label class="agree"><input id="newEarnPoints" type="checkbox" checked> ซื้อแล้วได้คะแนน (ทุก 100 บาท = 1 คะแนน)</label>
         <label class="agree" hidden><input id="newEarnStamps" type="checkbox"> ซื้อแล้วได้แต้มสะสม (1 ชิ้น = 1 แต้ม)</label>
@@ -473,6 +466,12 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
         <input id="popImg" type="file" accept="image/*">
         <label class="agree"><input id="popNoImg" type="checkbox"> ลบรูปเดิม</label>
         <button class="full-btn" onclick="savePopup()">บันทึก Popup</button>
+      </div>
+      <div class="admin-section">
+        <h3>🎵 เพลงพื้นหลัง</h3>
+        <input id="musicFile" type="file" accept="audio/*">
+        <button class="full-btn" onclick="saveMusic()">อัปโหลดเพลง</button>
+        <button class="btn-dark" style="margin-top:6px" onclick="saveMusic(true)">ลบเพลง</button>
       </div>
       <div class="admin-section">
         <h3>📂 หมวดหมู่สินค้า</h3>
@@ -753,15 +752,19 @@ async function load(){
   render(); drawAdmin();
 }
 
-function hasBulk(x){return x.bulk_qty>1 && x.bulk_price>0}
+function tiersOf(p){
+  const t=p.price_tiers?p.price_tiers.split(",").map(x=>x.split("=").map(Number)):(p.bulk_qty>1&&p.bulk_price>0?[[p.bulk_qty,Number(p.bulk_price)]]:[]);
+  return t.filter(([q,v])=>q>1&&v>0).sort((a,b)=>b[0]-a[0]);
+}
+const hasBulk=p=>tiersOf(p).length>0;
+const tierText=p=>tiersOf(p).reverse().map(([q,v])=>q+" ชิ้น "+baht(v)).join(" · ");
+const unit=(p,o)=>Number(p.option_prices?.[o]??p.price);
 function lineTotal(c){
   const p=find(c.id);if(!p)return 0;
-  const qty=c.qty;
-  if(hasBulk(p)){
-    const packs=Math.floor(qty/p.bulk_qty), rem=qty%p.bulk_qty;
-    return packs*Number(p.bulk_price)+rem*Number(p.price);
-  }
-  return qty*Number(p.price);
+  if(p.option_prices?.[c.option]!=null)return unit(p,c.option)*c.qty;
+  let rest=c.qty,total=0;
+  for(const [q,v] of tiersOf(p)){total+=Math.floor(rest/q)*v;rest%=q}
+  return total+rest*Number(p.price);
 }
 function cardHTML(x){
   const low = x.shop_stock>0 && x.shop_stock<=5;
@@ -776,7 +779,7 @@ function cardHTML(x){
     <div class="body">
       <div class="name">${safe(x.name)}</div>
       <div class="price">${baht(x.price)}</div>
-      ${hasBulk(x)?`<div style="font-size:12px;color:#ff8a8e;margin-top:2px;font-weight:600">${x.bulk_qty} ชิ้น ${baht(x.bulk_price)}</div>`:""}
+      ${hasBulk(x)?`<div style="font-size:12px;color:#ff8a8e;margin-top:2px;font-weight:600">${tierText(x)}</div>`:""}
       ${x.category?`<div style="font-size:11px;color:#888;margin-top:2px">${safe(x.category)}</div>`:""}
       ${sold(x)?`<div class="stock" style="color:#ff555b">หมดแล้ว</div>`:`<div class="stock ${low?"low":""}">คงเหลือ ${x.shop_stock} ชิ้น</div>`}
       <span class="cta">${sold(x)?"หมดแล้ว":"เลือกซื้อ"}</span>
@@ -795,15 +798,15 @@ function render(){
 function openItem(id){cur=find(id);chosen=null;qty=1;drawItem();show("detail")}
 function drawItem(){
   const low = cur.shop_stock>0 && cur.shop_stock<=5;
-  const fakeLine = {id:cur.id, qty};
+  const fakeLine = {id:cur.id, qty, option:chosen};
   const totalNow = lineTotal(fakeLine);
-  const normalNow = cur.price * qty;
+  const normalNow = unit(cur,chosen) * qty;
   $("detail").innerHTML = `
     <button class="back-btn" onclick="go('shop')">← กลับ</button>
     ${cur.image_url?`<img class="detail-img" src="${safe(cur.image_url)}" onclick="zoom(true)" alt="">`:`<div class="detail-img"></div>`}
     <h2 style="margin-top:12px">${safe(cur.name)}</h2>
-    <div class="detail-price">${baht(cur.price)} <small style="font-size:13px;color:#888;font-weight:400">/ ชิ้น</small></div>
-    ${hasBulk(cur)?`<p style="color:#ff8a8e;font-weight:600;margin:4px 0">🔥 ซื้อ ${cur.bulk_qty} ชิ้น เพียง ${baht(cur.bulk_price)}</p>`:""}
+    <div class="detail-price">${baht(unit(cur,chosen))} <small style="font-size:13px;color:#888;font-weight:400">/ ชิ้น</small></div>
+    ${hasBulk(cur)?`<p style="color:#ff8a8e;font-weight:600;margin:4px 0">🔥 ${tierText(cur)}</p>`:""}
     ${sold(cur)?`<p style="color:#ff555b;font-weight:600">สินค้าหมด</p>`:`<p class="stock ${low?"low":""}">คงเหลือ ${cur.shop_stock} ชิ้น</p>`}
     <div class="qty-row">
       <button onclick="qty=Math.max(1,qty-1);drawItem()">−</button>
@@ -812,7 +815,7 @@ function drawItem(){
     </div>
     ${hasBulk(cur)&&totalNow<normalNow?`<p style="font-size:13px;color:#8f8">ราคาปกติ ${baht(normalNow)} · <b style="color:var(--gold)">เหลือ ${baht(totalNow)}</b></p>`:""}
     ${opts(cur).length?`<p style="margin:8px 0 4px;font-size:13px">ตัวเลือก</p>`:""}
-    ${opts(cur).map((o,i)=>`<button class="opt-btn ${chosen===o?"on":""}" onclick="chosen=opts(cur)[${i}];drawItem()">${safe(o)}</button>`).join("")}
+    ${opts(cur).map((o,i)=>`<button class="opt-btn ${chosen===o?"on":""}" onclick="chosen=opts(cur)[${i}];drawItem()">${safe(o)}${cur.option_prices?.[o]!=null?" "+baht(cur.option_prices[o]):""}</button>`).join("")}
     <button class="full-btn" onclick="addToCart()" ${sold(cur)?"disabled":""}>เพิ่มลงตะกร้า · ${baht(totalNow)}</button>
     <h3 style="margin:20px 0 8px;font-size:15px">รายละเอียด</h3>
     <p style="color:#bbb;font-size:14px;white-space:pre-line">${safe(cur.description||"ยังไม่มีรายละเอียด")}</p>`;
@@ -833,13 +836,13 @@ function drawCart(){
   $("lines").innerHTML=cart.map((c,i)=>{
     const p=find(c.id);
     const total=lineTotal(c);
-    const normal=p.price*c.qty;
+    const normal=unit(p,c.option)*c.qty;
     const saved=hasBulk(p)&&total<normal;
     return `<div class="cart-row">
       <span>${safe(label(c))}<br>
         <b style="color:var(--gold)">${baht(total)}</b>
         ${saved?`<small style="color:#ff8a8e"> (ลดจาก ${baht(normal)})</small>`:""}
-        ${hasBulk(p)?`<br><small style="color:#888">${p.bulk_qty} ชิ้น ${baht(p.bulk_price)}</small>`:""}
+        ${hasBulk(p)?`<br><small style="color:#888">${tierText(p)}</small>`:""}
       </span>
       <span>
         <button onclick="change(${i},-1)" style="padding:6px 12px;background:#1e1616;border:1px solid #332222;border-radius:8px;color:#fff">−</button>
@@ -1316,7 +1319,7 @@ async function drawAdmin(){
   const cats=[...new Set([...(settings.categories||[]).map(c=>c.name),...adminList.map(x=>x.category||"")])];
   const grouped=[...adminList].sort((a,b)=>cats.indexOf(a.category||"")-cats.indexOf(b.category||""));
   $("adminItems").innerHTML=grouped.map((x,i)=>`${!i||(grouped[i-1].category||"")!==(x.category||"")?`<h3 style="margin-top:14px">📂 ${safe(x.category||"ไม่ระบุหมวด")}</h3>`:""}<div class="admin-row">
-    <span style="flex:1">${safe(x.name)} ${baht(x.price)}${x.is_promo?' <span style="color:#e31c28;font-size:11px">โปร</span>':""}${hasBulk(x)?` <span style="color:#ff8a8e;font-size:11px">${x.bulk_qty}ชิ้น/${baht(x.bulk_price)}</span>`:""}<br>
+    <span style="flex:1">${safe(x.name)} ${baht(x.price)}${x.is_promo?' <span style="color:#e31c28;font-size:11px">โปร</span>':""}${hasBulk(x)?` <span style="color:#ff8a8e;font-size:11px">${tierText(x)}</span>`:""}<br>
       <small style="color:#888">สต๊อก ${x.shop_stock}${x.is_active?"":" · ปิดขาย"}${x.category?" · "+safe(x.category):""} · ลำดับ ${x.sort_order??i}</small>
     </span>
     <div class="actions">
@@ -1354,14 +1357,13 @@ function editProduct(id){
   $("newName").value=x.name;
   $("newPrice").value=x.price;
   $("newDesc").value=x.description||"";
-  $("newOptions").value=opts(x).join(",");
+  $("newOptions").value=opts(x).map(o=>x.option_prices?.[o]!=null?o+"="+x.option_prices[o]:o).join(",");
   $("newImage").value="";
   $("newStarTiers").value=x.star_tiers||"";
   $("newStock").hidden=true;
   fillCategorySelect();
   $("newCategory").value = x.category || "";
-  $("newBulkQty").value = x.bulk_qty || "";
-  $("newBulkPrice").value = x.bulk_price || "";
+  $("newTiers").value=tiersOf(x).reverse().map(t=>t.join("=")).join(",");
   $("newPromo").checked = !!x.is_promo;
   if($("newEarnPoints")) $("newEarnPoints").checked = x.earn_points !== false;
   if($("newEarnStamps")) $("newEarnStamps").checked = !!x.earn_stamps;
@@ -1372,7 +1374,7 @@ function editProduct(id){
 function resetForm(){
   editId=null;
   $("newStock").hidden=false;
-  ["newStarTiers","newName","newPrice","newImage","newOptions","newDesc","newStock","newBulkQty","newBulkPrice"].forEach(i=>{if($(i))$(i).value=""});
+  ["newStarTiers","newName","newPrice","newImage","newOptions","newDesc","newStock","newTiers"].forEach(i=>{if($(i))$(i).value=""});
   if($("newCategory")) $("newCategory").value = "";
   if($("newPromo")) $("newPromo").checked = false;
   if($("newEarnPoints")) $("newEarnPoints").checked = true;
@@ -1384,10 +1386,8 @@ async function addProduct(){
   const name=$("newName").value.trim(),price=Number($("newPrice").value),file=$("newImage").files[0];
   if(!name||!(price>0))return toast("ใส่ชื่อและราคาก่อน");
   if(file&&file.size>5*1024*1024)return toast("รูปต้องไม่เกิน 5 MB");
-  const bulkQty = parseInt($("newBulkQty")?.value)||null;
-  const bulkPrice = Number($("newBulkPrice")?.value)||null;
-  if(bulkQty && bulkQty<2) return toast("จำนวนยกเซ็ตต้องอย่างน้อย 2 ชิ้น");
-  if((bulkQty&&!bulkPrice)||(!bulkQty&&bulkPrice)) return toast("ใส่ทั้งจำนวนชิ้นและราคายกเซ็ต หรือเว้นว่างทั้งคู่");
+  const tiers=$("newTiers").value.replace(/\s/g,"");
+  if(tiers&&!/^\d+=\d+(,\d+=\d+)*$/.test(tiers))return toast("ราคายกเซ็ตต้องเป็นแบบ 3=100,6=180");
   $("addBtn").disabled=true;
   try{
     let image_url=null;
@@ -1397,7 +1397,8 @@ async function addProduct(){
       if(up.error)throw up.error;
       image_url=db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
     }
-    const options=$("newOptions").value.split(",").map(s=>s.trim()).filter(Boolean);
+    const option_prices={};
+    const options=$("newOptions").value.split(",").map(s=>{const [n,v]=s.split("=").map(t=>t.trim());if(n&&Number(v)>0)option_prices[n]=Number(v);return n}).filter(Boolean);
     const row={
       name,
       price,
@@ -1407,8 +1408,10 @@ async function addProduct(){
       is_promo: !!($("newPromo")?.checked),
       earn_points: !!($("newEarnPoints")?.checked),
       earn_stamps: !!($("newEarnStamps")?.checked),
-      bulk_qty: bulkQty || null,
-      bulk_price: bulkPrice || null
+      price_tiers: tiers,
+      option_prices,
+      bulk_qty: null,
+      bulk_price: null
     };
     const description=$("newDesc").value.trim();
     if(editId||description)row.description=description;
@@ -1702,7 +1705,24 @@ function tone(f1,f2,at,len,vol){
   o.connect(g).connect(fx.destination);o.start(t);o.stop(t+len);
 }
 function bell(){if(pref("kk_bell"))[0,.5].forEach(at=>{tone(1320,1318,at,.45,.25);tone(2640,2636,at,.3,.08)})}
-const music=new Audio();music.loop=false;let played=false;music.addEventListener("play",()=>played=true);music.volume=.3;
+async function saveMusic(remove){
+  let url=null;
+  if(!remove){
+    const file=$("musicFile").files[0];
+    if(!file)return toast("เลือกไฟล์เพลงก่อน");
+    if(file.size>8*1024*1024)return toast("ไฟล์ต้องไม่เกิน 8 MB แนะนำ MP3");
+    const path=Date.now()+"."+file.name.split(".").pop().toLowerCase();
+    const up=await db.storage.from("shop-music").upload(path,file,{contentType:file.type});
+    if(up.error)return toast("อัปโหลดเพลงไม่สำเร็จ: "+up.error.message);
+    url=db.storage.from("shop-music").getPublicUrl(path).data.publicUrl;
+  }
+  const {data,error}=await db.from("shop_settings").update({music_url:url}).eq("id",1).select("id");
+  if(error||!data.length)return toast("บันทึกเพลงไม่สำเร็จ");
+  $("musicFile").value="";
+  if(url)music.src=url;else{music.pause();music.removeAttribute("src")}
+  toast(url?"ตั้งเพลงแล้ว กด 🔇 เพื่อฟัง":"ลบเพลงแล้ว");
+}
+const music=new Audio();music.loop=true;let played=false;music.addEventListener("play",()=>played=true);music.volume=.3;
 const musicIcon=()=>$("musicBtn").textContent=music.paused?"🔇":"🔊";
 music.onplay=music.onpause=musicIcon;
 function toggleMusic(){
