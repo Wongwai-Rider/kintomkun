@@ -337,11 +337,15 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
   <input id="pfPhone" type="tel" maxlength="10" placeholder="เบอร์โทร">
   <button class="full-btn" onclick="saveProfile()">บันทึกข้อมูล</button>
   <h3>ที่อยู่ของฉัน</h3><div id="pfList"></div>
+  <button class="full-btn" id="pfAddBtn" onclick="pfForm(true)">+ เพิ่มที่อยู่</button>
+  <div id="pfNew" hidden>
   <input id="pfLabel" maxlength="30" placeholder="ชื่อที่อยู่ใหม่ เช่น บ้าน ที่ทำงาน">
   <div id="pfMap" style="height:230px;border-radius:12px;margin:8px 0"></div>
   <textarea id="pfDetail" rows="2" maxlength="200" placeholder="บ้านเลขที่ ถนน หมู่ จุดสังเกต"></textarea>
   <button class="full-btn" onclick="pfLocate()">ใช้ตำแหน่งปัจจุบัน</button>
   <button class="full-btn" onclick="addAddr()">บันทึกที่อยู่นี้</button>
+  <button class="full-btn" onclick="pfForm(false)">ยกเลิก</button>
+  </div>
   <label style="display:block;margin-top:14px"><input type="checkbox" id="sfxOn" style="width:auto"> เสียงหยดน้ำเวลากด</label>
   <label style="display:block"><input type="checkbox" id="bellOn" style="width:auto"> เสียงแจ้งเตือน</label>
 </section>
@@ -1730,14 +1734,19 @@ for(const [id,k] of [["sfxOn","kk_sfx"],["bellOn","kk_bell"]]){$(id).checked=pre
 let pfMap,pfMarker,pfPos=null;
 function pfSet(lat,lng){pfPos={lat,lng};pfMarker?pfMarker.setLatLng(pfPos):pfMarker=L.marker(pfPos).addTo(pfMap)}
 function pfLocate(){navigator.geolocation.getCurrentPosition(p=>{pfSet(p.coords.latitude,p.coords.longitude);pfMap.setView(pfPos,17)},()=>toast("เปิดตำแหน่งไม่ได้ ให้แตะบนแผนที่แทน"),{enableHighAccuracy:true})}
-async function openProfile(){
-  drawer(false);show("profile");
+function pfForm(on){
+  $("pfNew").hidden=!on;$("pfAddBtn").hidden=on;
+  if(!on)return;
   if(!pfMap){
     pfMap=L.map("pfMap").setView([13.7563,100.5018],11);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap"}).addTo(pfMap);
     pfMap.on("click",e=>pfSet(e.latlng.lat,e.latlng.lng));
   }
   setTimeout(()=>pfMap.invalidateSize(),100);
+}
+async function openProfile(){
+  drawer(false);show("profile");
+  pfForm(false);
   $("pfPoints").textContent="กำลังโหลดข้อมูล...";
   if(!(await liffReady))return $("pfPoints").textContent="ระบบ LINE Login ยังไม่พร้อม ลองปิดแล้วเปิดใหม่";
   if(!liff.isLoggedIn())return $("pfPoints").innerHTML='<button class="full-btn" onclick="liff.login({redirectUri:location.href.split(\'#\')[0]})">เข้าสู่ระบบ LINE เพื่อบันทึกข้อมูล</button>';
@@ -1761,7 +1770,7 @@ async function addAddr(){
   if(!pfPos)return toast("แตะแผนที่เพื่อปักหมุดก่อน");
   const d=await addrCall({action:"add_address",label:$("pfLabel").value.trim(),detail:$("pfDetail").value.trim(),...pfPos});
   if(!d?.ok)return toast("บันทึกไม่ได้ (เก็บได้สูงสุด 10 ที่อยู่)");
-  $("pfLabel").value="";$("pfDetail").value="";toast("บันทึกที่อยู่แล้ว");loadProfile();
+  $("pfLabel").value="";$("pfDetail").value="";pfForm(false);pfPos=null;if(pfMarker){pfMarker.remove();pfMarker=null}toast("บันทึกที่อยู่แล้ว");loadProfile();
 }
 async function pfDel(id){if(confirm("ลบที่อยู่นี้?")){await addrCall({action:"delete_address",address_id:id});loadProfile()}}
 // เติมเบอร์ให้ในตะกร้า และเมนูในขีด 3
