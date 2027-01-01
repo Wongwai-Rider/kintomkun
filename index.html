@@ -304,8 +304,11 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
   <input id="phone" type="tel" placeholder="เบอร์โทรศัพท์">
   <p style="font-size:13px;margin:10px 0 4px">แตะแผนที่เพื่อปักหมุดที่จัดส่ง</p>
   <button class="btn-dark" style="margin-bottom:8px" onclick="locate()">📍 ใช้ตำแหน่งปัจจุบัน</button>
-  <div id="map" style="height:220px;border-radius:12px;margin-bottom:10px"></div>
-  <textarea id="note" rows="2" maxlength="200" placeholder="หมายเหตุ เช่น วางไว้ที่อาคาร A"></textarea>
+  <div id="addrBook" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px"></div>
+<div id="map" style="height:220px;border-radius:12px;margin-bottom:10px"></div>
+  <input id="addrLabel" maxlength="30" placeholder="ตั้งชื่อที่อยู่นี้ เช่น บ้าน ที่ทำงาน">
+<p id="addrFee" style="font-size:13px;color:#ffc94a;margin:4px 0 10px">ค่าส่ง: รอร้านแจ้ง</p>
+<textarea id="note" rows="2" maxlength="200" placeholder="หมายเหตุ เช่น วางไว้ที่อาคาร A"></textarea>
   <p style="margin:12px 0 6px;font-size:14px">วิธีชำระเงิน</p>
   <label class="agree"><input type="radio" name="pay" value="cod" checked> เก็บเงินปลายทาง</label>
   <label class="agree"><input type="radio" name="pay" value="qr"> สแกน QR</label>
@@ -537,7 +540,7 @@ function show(v){
   // โชว์ bottom nav เฉพาะโหมดลูกค้า
   const tabs = $("tabs");
   if(tabs) tabs.style.display = (v==="admin" && !$("manage")?.hidden) ? "none" : "";
-  if(v==="cart"){drawCart();showMap();loadLoyaltyUI()}
+  if(v==="cart"){drawCart();showMap();loadAddr();loadLoyaltyUI()}
   if(v==="promo")drawPromo();
   if(v==="admin"){
     if(!$("manage")?.hidden) showAdminPanel("orders");
@@ -875,7 +878,23 @@ function showMap(){
   }
   setTimeout(()=>map.invalidateSize(),80);
 }
-function setPin(lat,lng){pos={lat,lng};if(pin)pin.setLatLng(pos);else pin=L.marker(pos).addTo(map)}
+let addrs=[],addrId=null;
+const addrCall=async body=>(await db.functions.invoke("line-order",{body:{...body,idToken:liff.getIDToken()}})).data;
+async function loadAddr(){
+  if(!(await liffReady)||!liff.isLoggedIn())return;
+  addrs=(await addrCall({action:"addresses"}))?.list||[];drawAddr();
+}
+function drawAddr(){
+  $("addrBook").innerHTML=addrs.map((a,i)=>`<span style="display:inline-flex;border:1px solid ${a.id===addrId?"#ffc94a":"#444"};border-radius:20px;overflow:hidden">
+    <button onclick="pickAddr(${i})" style="background:none;border:0;color:#fff;padding:8px 12px">📍 ${safe(a.label)}${a.fee==null?"":" · ส่ง "+baht(a.fee)}</button>
+    <button onclick="delAddr(${i})" aria-label="ลบที่อยู่" style="background:none;border:0;color:#888;padding:8px 10px">✕</button></span>`).join("");
+  const a=addrs.find(x=>x.id===addrId);
+  $("addrLabel").hidden=!!a;
+  $("addrFee").textContent=a&&a.fee!=null?"ค่าส่ง "+baht(a.fee):"ค่าส่ง: รอร้านแจ้ง";
+}
+function pickAddr(i){const a=addrs[i];setPin(a.lat,a.lng);map.setView(pos,16);addrId=a.id;drawAddr()}
+async function delAddr(i){if(!confirm("ลบที่อยู่นี้?"))return;await addrCall({action:"delete_address",address_id:addrs[i].id});if(addrs[i].id===addrId)addrId=null;loadAddr()}
+function setPin(lat,lng){addrId=null;setTimeout(drawAddr);pos={lat,lng};if(pin)pin.setLatLng(pos);else pin=L.marker(pos).addTo(map)}
 function locate(){navigator.geolocation.getCurrentPosition(p=>{setPin(p.coords.latitude,p.coords.longitude);map.setView(pos,17)},()=>toast("เปิดตำแหน่งไม่ได้ กรุณาแตะแผนที่เอง"),{enableHighAccuracy:true})}
 
 async function shrink(file){
@@ -896,7 +915,7 @@ async function sendOrder(){
   const pay=document.querySelector("[name=pay]:checked").value;
   if(sending)return;sending=true;
   const points_used = Math.max(0, Math.floor(Number($("usePoints")?.value)||0));
-  const {data,error}=await db.functions.invoke("line-order",{body:{idToken:liff.getIDToken(),phone,note:$("note").value.trim(),pay,...pos,points_used,items:cart.map(c=>({id:c.id,option:c.option,qty:c.qty}))}});
+  const {data,error}=await db.functions.invoke("line-order",{body:{idToken:liff.getIDToken(),phone,note:$("note").value.trim(),pay,...pos,address_id:addrId,address_label:$("addrLabel").value.trim(),points_used,items:cart.map(c=>({id:c.id,option:c.option,qty:c.qty}))}});
   sending=false;
   if(error){
     const res=await error.context?.json?.().catch(()=>null),code=res?.error;
@@ -906,11 +925,14 @@ async function sendOrder(){
     return toast("สั่งซื้อไม่สำเร็จ กรุณาติดต่อร้านทาง LINE");
   }
   cart=[];save();drawCart();load();
+  if(pay==="qr"&&data.fee!=null){setWaiting([...waiting(),Number(String(data.number).replace(/\D/g,""))]);payId=shown=Number(String(data.number).replace(/\D/g,""));$("addrLabel").value="";return openPay()}
   if(pay==="qr"){setWaiting([...waiting(),Number(String(data.number).replace(/\D/g,""))]);setTimeout(checkDue,1000)}
+  $("addrLabel").value="";
   $("done").innerHTML=`<div style="text-align:center;padding:20px 0">
     <h2 style="font-size:22px;margin-bottom:12px">✅ สั่งซื้อสำเร็จ</h2>
     <p>ออเดอร์ ${safe(data.number)}<br>ยอดชำระ <b style="color:var(--gold)">${baht(data.total)}</b></p>
     <p style="margin:10px 0;color:#aaa">${pay==="qr"?"รอร้านใส่ค่าส่งและรับออเดอร์ QR จะขึ้นบนหน้าเว็บนี้":"ชำระเงินปลายทางเมื่อรับสินค้า"}</p>
+    ${data.fee==null?"":`<p>ค่าส่ง ${baht(data.fee)}</p>`}
     ${data.notified?"":"<p style='color:#ff6b70'>ระบบแจ้งร้านขัดข้อง กรุณาติดต่อ LINE</p>"}
     <button class="full-btn" onclick="go('shop')">กลับหน้าร้าน</button>
   </div>`;
@@ -933,18 +955,28 @@ async function openPay(){
   box.textContent="กำลังโหลด...";
   const d=await paySlip({action:"info",idToken:liff.getIDToken(),order_id:payId});
   if(d.error)return box.textContent="เปิดออเดอร์ไม่ได้ กรุณาใช้บัญชี LINE ที่สั่งซื้อ หรือติดต่อร้าน";
-  const wait=d.status!=="accepted";
+  const wait=!d.ready;
   box.innerHTML=`<div style="text-align:center;padding:16px 0">
     <h2>ออเดอร์ #${String(payId).padStart(7,"0")}</h2>
     <p>สินค้า ${baht(d.total)} · ค่าส่ง ${wait?"รอร้านแจ้ง":baht(d.shipping_fee)}</p>
     ${d.status==="cancelled"?"<p>ออเดอร์นี้ถูกยกเลิก</p>":wait?'<p>รอร้านรับออเดอร์</p><button class="full-btn" onclick="openPay()">ตรวจอีกครั้ง</button>':d.paid_at?"<p>✅ ร้านยืนยันออเดอร์แล้ว</p>":d.paid?"<p>ได้รับสลิปแล้ว ร้านจะตรวจยอดก่อนจัดส่ง</p>":`
-    <p style="font-size:24px;color:var(--gold);font-weight:700">ยอดโอน ${baht(d.grand)}</p>
+    <p style="font-size:26px;color:var(--gold);font-weight:700">ยอดโอน ฿${Number(d.grand).toFixed(2)}
+      <button id="reBtn" onclick="reroll()" aria-label="สุ่มเศษสตางค์ใหม่" style="vertical-align:middle;width:42px;height:42px;border-radius:50%;border:1px solid #ffc94a;background:none;color:#ffc94a;padding:0">
+      <svg id="reIcon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .6s;vertical-align:middle"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v5h-5"/></svg></button></p>
+    <p style="font-size:12px;color:#aaa">โอนตามยอดนี้รวมเศษสตางค์ กดลูกศรถ้าต้องการเปลี่ยนเศษ</p>
     <div id="ppQr" style="background:#fff;padding:14px;width:248px;margin:10px auto;border-radius:12px"></div>
     <p>โอนแล้วแนบสลิป</p>
     <input id="paySlipFile" type="file" accept="image/*">
     <button class="full-btn" id="paySlipBtn" onclick="sendSlip()">อัปโหลดสลิป</button>`}
     <button class="full-btn" onclick="go('shop')">กลับหน้าร้าน</button></div>`;
   if($("ppQr"))drawPP(d.grand);
+}
+async function reroll(){
+  $("reBtn").disabled=true;$("reIcon").style.transform="rotate(360deg)";
+  const d=await paySlip({action:"reroll",idToken:liff.getIDToken(),order_id:payId});
+  await new Promise(r=>setTimeout(r,600));
+  if(d.error){$("reBtn").disabled=false;return toast("เปลี่ยนยอดไม่สำเร็จ")}
+  openPay();
 }
 async function sendSlip(){
   const file=$("paySlipFile").files[0];
@@ -1048,11 +1080,11 @@ async function checkDue(){
     const d=await paySlip({action:"info",idToken:liff.getIDToken(),order_id:id});
     if(d.error)continue;
     if(d.status==="cancelled"||d.paid_at){setWaiting(waiting().filter(x=>x!==id));continue}
-    if(d.status==="accepted"&&!d.paid)due=due||id;
+    if(d.ready&&!d.paid)due=due||id;
   }
   dueId=due;
   if(due&&shown!==due&&(!$("done").hidden||!$("paypage").hidden)){shown=due;payId=due;openPay()}
-  else if(due&&shown!==due){shown=due;toast("ร้านรับออเดอร์แล้ว กดปุ่มรอชำระเพื่อจ่ายเงิน")}
+  else if(due&&shown!==due){shown=due;toast("มียอดรอชำระ กดปุ่มรอชำระเพื่อจ่ายเงิน")}
 }
 setInterval(checkDue,10000);setTimeout(checkDue,2000);
 function playOrderSound(){
