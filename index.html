@@ -1611,11 +1611,12 @@ async function loadCards(){
   if(login&&renewIfExpired("stamps"))return;
   if(login){const r=await db.functions.invoke("rapid-responder",{body:{idToken:liff.getIDToken()}});if(r.error){const s=r.error.context?.status;problem=s===401?"การเข้าสู่ระบบหมดอายุ กดปุ่มบัญชีด้านบนเพื่อออกจากระบบ แล้วเข้าใหม่":s===404?"ยังไม่ได้ Deploy ฟังก์ชัน shop-cards":"โหลดดาวไม่สำเร็จ (รหัส "+(s||"เชื่อมต่อไม่ได้")+")"}else mine=r.data.cards||{}}
   box.innerHTML=(problem?`<p style="color:#ff6b70">${safe(problem)}</p>`:"")+(login?"":'<button class="full-btn" onclick="lineAccount()">เข้าสู่ระบบ LINE เพื่อดูดาวของคุณ</button>')+data.map((c,k)=>{
-    const n=mine[c.id]||0;
+    const total=mine[c.id]||0,full=Math.floor(total/c.need),n=total%c.need;
     const stars=Array.from({length:c.need},(_,i)=>`<div class="stamp"><svg viewBox="0 0 24 24" class="${i<n?"got":""}"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.400l-5.9 3.100 1.2-6.500-4.8-4.600 6.6-.9z"/></svg></div>`).join("");
     return `<div class="admin-section" style="margin-top:12px"><h3>${safe(c.name)}</h3><p style="white-space:pre-line">${safe(c.message)}</p><div class="stampgrid">${stars}</div><p>${n} / ${c.need} ดาว</p>
+    ${full?`<div style="border:1px solid #ffc94a;border-radius:12px;padding:10px;margin:8px 0;color:#ffc94a;font-weight:600">🎫 บัตรสะสมครบแล้ว ${full} ใบ พร้อมแลกรางวัล</div>`:""}
     <select id="rw${c.id}" style="width:100%;padding:10px">${c.rewards.map(r=>`<option>${safe(r)}</option>`).join("")}</select>
-    <button class="full-btn" ${n>=c.need&&c.rewards.length?"":"disabled"} onclick="redeemCard(${c.id})">แลกรางวัล</button></div>`;
+    <button class="full-btn" ${full&&c.rewards.length?"":"disabled"} onclick="redeemCard(${c.id})">แลกรางวัล${full?" (ใช้ 1 ใบ)":""}</button></div>`;
   }).join("")+(data.length?"":"<p>ยังไม่มีบัตรสะสมแต้ม</p>");
 }
 async function redeemCard(id){
@@ -1793,6 +1794,12 @@ $("drawer").insertAdjacentHTML("beforeend",'<button class="drawer-item" onclick=
 .full-btn[onclick="pfForm(false)"],.full-btn[onclick="pfLocate()"],.full-btn[onclick="go('shop')"]{background:transparent;border:1px solid #6a3438;color:#f5f1ee}
 input,textarea,select{border-radius:12px;margin-top:8px}
 #profile h3{margin-top:24px}
+button:not(:disabled),[onclick]:not(:disabled),a[href]{text-shadow:0 0 6px #ffffffaa,0 0 12px #ffc94a99}
+.full-btn:not(:disabled),.btn-red{animation:textGlow 1.8s ease-in-out infinite alternate}
+.btn-red.glow{animation:glow 1.8s ease-in-out infinite alternate}
+@keyframes textGlow{to{text-shadow:0 0 8px #fff,0 0 18px #ffc94a}}
+button:disabled{text-shadow:none;opacity:.5}
+#shade,#age,#popup{text-shadow:none}
 .ab{width:40px;height:40px;padding:0;border-radius:50%;border:1px solid #4a2d30;background:#1a1213;color:#ffc94a;display:grid;place-items:center}
 .ab.del{color:#ff6b74}
 </style>
