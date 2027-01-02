@@ -332,6 +332,7 @@ input,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:10px;bord
 <section id="paypage" class="page" hidden></section>
 <section id="profile" class="page" hidden>
   <h2>ข้อมูลของฉัน</h2>
+  <div id="member"></div>
   <p id="pfPoints" style="color:#ffc94a"></p>
   <input id="pfName" maxlength="40" placeholder="ชื่อที่แสดงในร้าน">
   <input id="pfPhone" type="tel" maxlength="10" placeholder="เบอร์โทร">
@@ -1769,6 +1770,7 @@ async function loadProfile(){
   $("pfName").value=d.name||liff.getDecodedIDToken()?.name||"";$("pfPhone").value=d.phone||"";
   $("pfPoints").textContent="คะแนนสะสม "+d.points+" · แต้ม "+d.stamps;
   pfItems=d.list;
+  drawMember(d);
   $("pfList").innerHTML=d.list.map(a=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #333"><span>📍 ${safe(a.label)}<br>${safe(a.detail||"")}<br><a href="https://maps.google.com/?q=${Number(a.lat)},${Number(a.lng)}" target="_blank" style="color:#aaa;font-size:12px">ดูแผนที่</a> ${a.fee==null?"":"· ค่าส่ง "+baht(a.fee)}</span><span style="display:flex;gap:8px;align-items:center"><button class="ab" onclick="pfEdit(${Number(a.id)})" aria-label="แก้ไข"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg></button><button class="ab del" onclick="pfDel(${Number(a.id)})" aria-label="ลบ"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></span></div>`).join("")||"<p>ยังไม่มีที่อยู่ แตะแผนที่เพื่อปักหมุด</p>";
 }
 async function saveProfile(){
@@ -1993,6 +1995,37 @@ function fresh(key,list,text){
 }
 const waitItems=setInterval(()=>{if(!items.length)return;clearInterval(waitItems);drawRecent();fresh("kk_seenP",items,"มีสินค้าใหม่เข้าร้าน:")},800);
 liffReady.then(async ok=>{if(ok&&liff.isLoggedIn()){const d=await addrCall({action:"coupons"});if(d?.list)fresh("kk_seenC",d.list,"มีคูปองใหม่:")}});
+</script>
+<script>
+/* หน้าสมาชิก: ปรับเกณฑ์ตรงนี้ได้ */
+const SPEND_PER_LEVEL=500;
+const TIERS=[[10,"สมาชิกทอง","#ffc94a"],[5,"สมาชิกเงิน","#cfd8e3"],[1,"สมาชิกทั่วไป","#c98a5a"]];
+const TITLES=[
+  ["new","นักช้อปหน้าใหม่","เข้าสู่ระบบเป็นสมาชิก",()=>true],
+  ["coin","นักสะสมเหรียญ","สะสมครบ 50 คะแนน",d=>d.points>=50],
+  ["regular","ขาประจำ KTK","ซื้อครบ 10 ออเดอร์",d=>d.orders>=10],
+  ["legend","ตำนาน KINTOMKUN","ถึงเลเวล 20",d=>d.level>=20]];
+let mem=null;
+async function drawMember(d){
+  d.orders=d.orders||0;d.spent=d.spent||0;d.level=1+Math.floor(d.spent/SPEND_PER_LEVEL);mem=d;
+  const tier=TIERS.find(t=>d.level>=t[0]),open=TITLES.filter(t=>t[3](d));
+  let pick;try{pick=localStorage.getItem("kk_title")}catch(e){}
+  const title=open.find(t=>t[0]===pick)||open[open.length-1];
+  const left=d.level*SPEND_PER_LEVEL-d.spent,box="border:1px solid #3a2425;border-radius:14px;padding:12px;margin:10px 0;background:#1a1213";
+  const state={accepted:"ร้านรับแล้ว",cancelled:"ยกเลิก"};
+  $("member").innerHTML=`<div style="${box};text-align:center;border-color:${tier[2]}">
+    <div style="font-size:18px;font-weight:700">${safe(d.name||liff.getDecodedIDToken()?.name||"สมาชิก")}</div>
+    <div style="color:#ff8a8e">« ${title[1]} »</div>
+    <div style="color:${tier[2]};font-weight:600">${tier[1]} · Lv.${d.level}</div>
+    <div style="height:8px;background:#333;border-radius:4px;margin:8px 0"><div style="height:8px;border-radius:4px;background:${tier[2]};width:${100-left/SPEND_PER_LEVEL*100}%"></div></div>
+    <small>อีก ${baht(left)} ขึ้นเลเวลถัดไป · ซื้อแล้ว ${d.orders} ออเดอร์</small></div>
+  <div style="${box}"><b>ฉายา</b> <small>(แตะเพื่อเลือกโชว์)</small><div>${TITLES.map(t=>{const ok=t[3](d);return `<button ${ok?"":"disabled"} onclick="pickTitle('${t[0]}')" style="margin:4px;padding:6px 12px;border-radius:20px;border:1px solid ${t===title?"#ffc94a":"#555"};background:none;color:#fff">${ok?"":"🔒 "}${t[1]}<br><small style="color:#999">${t[2]}</small></button>`}).join("")}</div></div>
+  <div style="${box}"><b>คูปองของฉัน</b><div id="memCp">กำลังโหลด...</div></div>
+  <details style="${box}"><summary><b>ประวัติการซื้อ</b></summary>${(d.history||[]).map(o=>`<div style="padding:8px 0;border-bottom:1px solid #333;font-size:13px">#${String(o.id).padStart(7,"0")} · ${o.date?new Date(o.date).toLocaleDateString("th-TH"):""} · ${state[o.status]||"รอร้านรับ"}<br><span style="white-space:pre-line;color:#aaa">${safe(o.detail||"")}</span><br><b>${baht(o.total)}</b></div>`).join("")||"<p>ยังไม่มีประวัติ</p>"}</details>`;
+  const c=(await addrCall({action:"coupons"}))?.list?.filter(x=>x.claimed)||[];
+  $("memCp").innerHTML=c.map(x=>`<div>🎟️ ${safe(x.title)} <small style="color:#aaa">${safe(x.message||"")}</small></div>`).join("")||"ยังไม่มีคูปอง";
+}
+function pickTitle(id){try{localStorage.setItem("kk_title",id)}catch(e){}drawMember(mem)}
 </script>
 </body>
 </html>
