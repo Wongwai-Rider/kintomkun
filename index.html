@@ -1127,6 +1127,7 @@ async function checkDue(){
   for(const id of list){
     const d=await paySlip({action:"info",idToken:liff.getIDToken(),order_id:id});
     if(d.error)continue;
+    if(d.paid_at)holo("คำสั่งซื้อของคุณได้รับการยืนยันแล้ว");
     if(d.status==="cancelled"||d.paid_at){setWaiting(waiting().filter(x=>x!==id));continue}
     if(d.ready&&!d.paid)due=due||id;
   }
@@ -1919,6 +1920,79 @@ window.sendOrder=async function(){
   if(!isOpen())return toast("ร้านปิดอยู่ กรุณาสั่งในเวลาทำการ");
   return sendOrig.apply(this,arguments);
 };
+</script>
+<style>
+#detail.sheet{position:fixed;left:0;right:0;bottom:0;top:12vh;z-index:40;overflow-y:auto;background:#150d0e;border-radius:22px 22px 0 0;border-top:2px solid #d7262f;box-shadow:0 -10px 40px #000c;padding:16px 16px 40px;margin:0 auto;max-width:640px;animation:up .3s ease}
+@keyframes up{from{transform:translateY(100%)}}
+#mini{position:fixed;inset:0;z-index:60;background:#000a}
+#mini>div{position:absolute;top:0;bottom:0;right:0;width:min(86vw,360px);background:#150d0e;border-left:2px solid #d7262f;padding:16px;overflow-y:auto;animation:side .3s ease}
+@keyframes side{from{transform:translateX(100%)}}
+#mini .line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #332}
+#mini .q{width:32px;height:32px;border-radius:50%;border:1px solid #555;background:none;color:#fff}
+#recent{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
+#recent button{flex:0 0 96px;background:#1a1213;border:1px solid #3a2425;border-radius:12px;color:#fff;padding:6px;font-size:11px}
+#recent img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
+.holo{position:fixed;right:12px;top:80px;z-index:90;max-width:78vw;padding:12px 16px;border-radius:14px;color:#dffaff;background:linear-gradient(135deg,#0ff2,#f0f2),#101018ee;border:1px solid #7ff;box-shadow:0 0 18px #0ff8;font-size:14px;animation:holo .6s ease}
+@keyframes holo{0%{opacity:0;transform:perspective(500px) rotateX(80deg)}40%{opacity:1;filter:hue-rotate(90deg)}70%{opacity:.5}}
+</style>
+<div id="mini" hidden onclick="if(event.target===this)this.hidden=true"><div></div></div>
+<script>
+/* Quick View */
+window.openItem=function(id){
+  cur=find(id);if(!cur)return;chosen=null;qty=1;drawItem();
+  $("detail").classList.add("sheet");$("detail").hidden=false;$("detail").scrollTop=0;
+  let r=store("kk_recent").filter(x=>x!==String(id));r.unshift(String(id));save2("kk_recent",r.slice(0,8));drawRecent();
+};
+const store=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return []}};
+const save2=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const showOrig=show;
+window.show=function(v){
+  const y=scrollY,quick=v==="shop"&&$("detail").classList.contains("sheet")&&!$("detail").hidden&&!$("shop")?.hidden;
+  showOrig.apply(this,arguments);
+  if(v!=="detail")$("detail").classList.remove("sheet");
+  if(quick)scrollTo(0,y);
+};
+/* ดูล่าสุด */
+$("allTitle").insertAdjacentHTML("beforebegin",'<div id="recentBox" hidden><h3>ดูล่าสุด</h3><div id="recent"></div></div>');
+function drawRecent(){
+  const list=store("kk_recent").map(id=>items.find(x=>String(x.id)===id)).filter(Boolean);
+  $("recentBox").hidden=!list.length;
+  $("recent").innerHTML=list.map(x=>`<button onclick="openItem('${safe(x.id)}')">${x.image_url?`<img src="${safe(x.image_url)}" alt="">`:""}<br>${safe(x.name)}</button>`).join("");
+}
+/* ตะกร้าเลื่อนข้าง */
+function drawMini(){
+  const list=cart.filter(c=>find(c.id));
+  $("mini").firstElementChild.innerHTML=`<div class="line"><b>ตะกร้าสินค้า</b><button class="q" onclick="$('mini').hidden=true" aria-label="ปิด">✕</button></div>`+
+   (list.map(c=>{const i=cart.indexOf(c);return `<div class="line"><span>${safe(find(c.id).name)}${c.option?" · "+safe(c.option):""}<br><span style="color:#ffc94a">${baht(lineTotal(c))}</span></span><span style="white-space:nowrap"><button class="q" onclick="miniQty(${i},-1)">−</button> ${c.qty} <button class="q" onclick="miniQty(${i},1)">+</button></span></div>`}).join("")||"<p>ยังไม่มีสินค้าในตะกร้า</p>")+
+   (list.length?`<h3>รวมสินค้า ${baht(sum())}</h3><button class="full-btn" onclick="$('mini').hidden=true;go('cart')">ไปหน้าสั่งซื้อ</button>`:"");
+}
+function miniQty(i,d){
+  const c=cart[i],max=find(c.id).shop_stock??99;
+  if(d>0&&cart.filter(x=>x.id===c.id).reduce((n,x)=>n+x.qty,0)>=max)return toast("สินค้าคงเหลือไม่พอ");
+  c.qty+=d;if(c.qty<1)cart.splice(i,1);save();drawMini();
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("#tabCart, button[onclick*=\"'cart'\"]");
+  if(!b||b.closest("#mini,.drawer-item,#drawer"))return;
+  e.stopPropagation();e.preventDefault();drawMini();$("mini").hidden=false;
+},true);
+/* แจ้งเตือนโฮโลแกรม (ข้อมูลจริงเท่านั้น) */
+let holoQ=Promise.resolve();
+function holo(text){
+  holoQ=holoQ.then(()=>new Promise(done=>{
+    const d=document.createElement("div");d.className="holo";d.textContent=text;document.body.append(d);
+    if(pref("kk_bell"))try{tone(600,1800,0,.25,.1);tone(1200,2400,.12,.25,.06)}catch(e){}
+    setTimeout(()=>{d.remove();done()},4000);
+  }));
+}
+function fresh(key,list,text){
+  const old=store(key),first=localStorage.getItem(key)===null;
+  const add=list.filter(x=>!old.includes(String(x.id)));
+  save2(key,list.map(x=>String(x.id)));
+  if(!first&&add.length)holo(text+" "+(add[0].name||add[0].title)+(add.length>1?" และอีก "+(add.length-1)+" รายการ":""));
+}
+const waitItems=setInterval(()=>{if(!items.length)return;clearInterval(waitItems);drawRecent();fresh("kk_seenP",items,"มีสินค้าใหม่เข้าร้าน:")},800);
+liffReady.then(async ok=>{if(ok&&liff.isLoggedIn()){const d=await addrCall({action:"coupons"});if(d?.list)fresh("kk_seenC",d.list,"มีคูปองใหม่:")}});
 </script>
 </body>
 </html>
